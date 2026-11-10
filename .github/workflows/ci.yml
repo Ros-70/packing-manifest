@@ -30,7 +30,10 @@ jobs:
         run: flutter analyze --fatal-warnings
 
       - name: flutter test
-        run: flutter test
+        # --concurrency=1: widget tests share a process-global
+        # PathProviderPlatform.instance mock set up per-test; running test
+        # files concurrently races that global and causes spurious failures.
+        run: flutter test --concurrency=1
 
       - name: flutter build apk --debug
         run: flutter build apk --debug

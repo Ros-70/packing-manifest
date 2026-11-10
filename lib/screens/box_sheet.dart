@@ -160,6 +160,7 @@ class _BoxSheetState extends State<BoxSheet> {
             : (isItem ? 'Add standalone item' : 'Add box')),
       ),
       body: ListView(
+        key: const Key('boxSheetList'),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
           Row(
