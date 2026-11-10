@@ -137,6 +137,22 @@ String manifestAsText(Move move) {
   return lines.join('\n');
 }
 
+/// Plain version of the manifest for the Manifest tab's "Copy as text"
+/// button — just box numbers and contents, with none of the status flags
+/// manifestAsText() includes (those are for the printed sheet, not a quick
+/// list to paste elsewhere).
+String manifestCopyText(Move move) {
+  final lines = <String>[];
+  for (final b in sortedBoxes(move)) {
+    final kindLabel = b.kind == BoxKind.item ? 'Item' : 'Box';
+    final contents = b.contents.replaceAll(RegExp(r'\n+'), ', ');
+    lines.add(contents.isNotEmpty
+        ? '$kindLabel #${b.number}: $contents'
+        : '$kindLabel #${b.number}');
+  }
+  return lines.join('\n');
+}
+
 /// fmtWhen(timestampMillis) — localized date + localized short time.
 String fmtWhen(int? ts) {
   if (ts == null || ts == 0) return '—';

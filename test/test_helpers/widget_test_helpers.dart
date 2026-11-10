@@ -48,6 +48,10 @@ void useTallViewport(WidgetTester tester) {
 Future<void> tapAndPersist(WidgetTester tester, Finder finder) async {
   await tester.runAsync(() async {
     await tester.tap(finder);
+    // Some taps (e.g. a dialog's own "Save" button) pop a route first —
+    // that pop's transition needs simulated time pumped before its Future
+    // resolves and the code after it (the actual save) ever runs.
+    await tester.pump(const Duration(milliseconds: 300));
     await Future<void>.delayed(const Duration(milliseconds: 100));
     await tester.pump();
   });

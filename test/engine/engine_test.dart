@@ -117,6 +117,29 @@ void main() {
     });
   });
 
+  group('manifestCopyText', () {
+    test('lists only box number and contents, no flags', () {
+      final move = Move.fresh('Delhi → Mumbai');
+      move.boxes.addAll([
+        BoxItem(
+          id: '1',
+          number: '2',
+          contents: 'Plates',
+          fragile: true,
+          essential: true,
+          haltStop: true,
+        ),
+        BoxItem(id: '2', number: '1'),
+      ]);
+      final text = manifestCopyText(move);
+      expect(text, 'Box #1\nBox #2: Plates');
+      expect(text, isNot(contains('FRAGILE')));
+      expect(text, isNot(contains('ESSENTIALS')));
+      expect(text, isNot(contains('HALT')));
+      expect(text, isNot(contains('PACKING MANIFEST')));
+    });
+  });
+
   group('fmtWhen', () {
     test('null returns em dash', () {
       expect(fmtWhen(null), '—');

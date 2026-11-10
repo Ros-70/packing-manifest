@@ -117,6 +117,17 @@ class AppState extends ChangeNotifier {
     await _persist();
   }
 
+  Future<void> renameMove(String moveId, String newName) async {
+    final idx = _data.moves.indexWhere((m) => m.id == moveId);
+    if (idx == -1) return;
+    final trimmed = newName.trim();
+    if (trimmed.isEmpty) return;
+    final mv = _data.moves[idx];
+    _data.moves[idx] = mv.copyWith(name: trimmed);
+    _touchEdit(_data.moves[idx]);
+    await _persist();
+  }
+
   Future<void> toggleMoveDone(String moveId) async {
     final idx = _data.moves.indexWhere((m) => m.id == moveId);
     if (idx == -1) return;

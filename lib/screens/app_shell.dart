@@ -5,9 +5,10 @@ import '../engine/engine.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
 import 'boxes_tab.dart';
+import 'help_screen.dart';
 import 'labels_tab.dart';
 import 'manifest_tab.dart';
-import 'moves_screen.dart';
+import 'moves_tab.dart';
 import 'tasks_tab.dart';
 import 'box_sheet.dart';
 import 'task_sheet.dart';
@@ -22,9 +23,9 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _tabIndex = 0;
 
-  void _openMoves() {
+  void _openHelp() {
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const MovesScreen()),
+      MaterialPageRoute(builder: (_) => const HelpScreen()),
     );
   }
 
@@ -58,7 +59,7 @@ class _AppShellState extends State<AppShell> {
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
               child: Row(
                 children: [
-                  _IconBtn(icon: '📦', tooltip: 'Moves', onTap: _openMoves),
+                  _IconBtn(icon: '❓', tooltip: 'Help', onTap: _openHelp),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -96,19 +97,21 @@ class _AppShellState extends State<AppShell> {
                       TasksTab(),
                       LabelsTab(),
                       ManifestTab(),
+                      MovesTab(),
                     ],
                   ),
-                  Positioned(
-                    right: 16,
-                    bottom: 16,
-                    child: FloatingActionButton(
-                      heroTag: 'fab',
-                      backgroundColor: c.accent,
-                      foregroundColor: c.accentInk,
-                      onPressed: _onFabPressed,
-                      child: const Icon(Icons.add, size: 28),
+                  if (_tabIndex != 4)
+                    Positioned(
+                      right: 16,
+                      bottom: 16,
+                      child: FloatingActionButton(
+                        heroTag: 'fab',
+                        backgroundColor: c.accent,
+                        foregroundColor: c.accentInk,
+                        onPressed: _onFabPressed,
+                        child: const Icon(Icons.add, size: 28),
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -125,6 +128,7 @@ class _AppShellState extends State<AppShell> {
           NavigationDestination(icon: Text('✅'), label: 'Tasks'),
           NavigationDestination(icon: Text('🏷️'), label: 'Labels'),
           NavigationDestination(icon: Text('📋'), label: 'Manifest'),
+          NavigationDestination(icon: Text('🗂️'), label: 'Moves'),
         ],
       ),
     );

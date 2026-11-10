@@ -58,7 +58,7 @@ class ManifestTab extends StatelessWidget {
                     child: FilledButton(
                       style: FilledButton.styleFrom(backgroundColor: c.chip, foregroundColor: c.ink),
                       onPressed: () async {
-                        await Clipboard.setData(ClipboardData(text: manifestAsText(mv)));
+                        await Clipboard.setData(ClipboardData(text: manifestCopyText(mv)));
                         if (context.mounted) showToast(context, 'Manifest copied');
                       },
                       child: const Text('📋 Copy as text'),

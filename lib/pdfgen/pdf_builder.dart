@@ -15,30 +15,32 @@ List<String> _labelFlags(BoxItem b) {
   return flags;
 }
 
-/// One label per box — QR code + box number + destination route + flags —
-/// in a two-column grid, matching the prototype's print layout.
+// A4 usable width (595.28pt page, 20pt margin each side) split into 3
+// columns with a little spacing between them — this packs noticeably more
+// labels per sheet than the old fixed-10-per-page layout, so printing a
+// long box list doesn't burn extra paper on half-empty pages.
+const double _labelCellWidth = 178;
+const double _labelSpacing = 6;
+
+/// One label per box — QR code + box number + destination route + flags.
+/// Uses a Wrap inside MultiPage so labels flow and pack as many as
+/// actually fit per A4 sheet, instead of a fixed count per page.
 pw.Document buildLabelsPdf(Move move) {
   final doc = pw.Document();
   final boxes = sortedBoxes(move);
-  const perPage = 10;
-  for (var start = 0; start < boxes.length; start += perPage) {
-    final pageBoxes = boxes.skip(start).take(perPage).toList();
-    doc.addPage(
-      pw.Page(
-        pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(20),
-        build: (context) {
-          return pw.GridView(
-            crossAxisCount: 2,
-            childAspectRatio: 3.2,
-            children: [
-              for (final b in pageBoxes) _labelCell(move, b),
-            ],
-          );
-        },
-      ),
-    );
-  }
+  doc.addPage(
+    pw.MultiPage(
+      pageFormat: PdfPageFormat.a4,
+      margin: const pw.EdgeInsets.all(20),
+      build: (context) => [
+        pw.Wrap(
+          spacing: _labelSpacing,
+          runSpacing: _labelSpacing,
+          children: [for (final b in boxes) _labelCell(move, b)],
+        ),
+      ],
+    ),
+  );
   return doc;
 }
 
@@ -46,7 +48,7 @@ pw.Widget _labelCell(Move move, BoxItem b) {
   final rt = routeText(b.from, b.to);
   final flags = _labelFlags(b);
   return pw.Container(
-    margin: const pw.EdgeInsets.all(5),
+    width: _labelCellWidth,
     padding: const pw.EdgeInsets.all(8),
     decoration: pw.BoxDecoration(
       border: pw.Border.all(color: PdfColors.grey600),
@@ -57,25 +59,30 @@ pw.Widget _labelCell(Move move, BoxItem b) {
         pw.BarcodeWidget(
           barcode: Barcode.qrCode(),
           data: qrTextForBox(move, b),
-          width: 64,
-          height: 64,
+          width: 56,
+          height: 56,
         ),
-        pw.SizedBox(width: 8),
+        pw.SizedBox(width: 6),
         pw.Expanded(
           child: pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             mainAxisAlignment: pw.MainAxisAlignment.center,
             children: [
               pw.Text('#${b.number}',
-                  style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
+                  style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
               if (rt.isNotEmpty)
-                pw.Text(rt, style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700)),
+                pw.Text(rt,
+                    style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
+                    maxLines: 1,
+                    overflow: pw.TextOverflow.clip),
               if (flags.isNotEmpty)
                 pw.Text(flags.join(' · '),
                     style: pw.TextStyle(
-                        fontSize: 9,
+                        fontSize: 8,
                         color: PdfColors.red800,
-                        fontWeight: pw.FontWeight.bold)),
+                        fontWeight: pw.FontWeight.bold),
+                    maxLines: 2,
+                    overflow: pw.TextOverflow.clip),
             ],
           ),
         ),

@@ -11,8 +11,11 @@ import 'backup_screen.dart';
 import 'new_move_sheet.dart';
 import 'trash_screen.dart';
 
-class MovesScreen extends StatelessWidget {
-  const MovesScreen({super.key});
+/// The Moves tab — lists every move, and is also the home for the
+/// functions that used to hide behind a top-bar icon (Trash, Backup &
+/// merge) so they're reachable from the ordinary bottom tab bar instead.
+class MovesTab extends StatelessWidget {
+  const MovesTab({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -20,44 +23,81 @@ class MovesScreen extends StatelessWidget {
     final c = context.colors;
     final moves = [...state.data.moves]..sort((a, b) => b.createdAt - a.createdAt);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Your moves')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-        children: [
-          for (final m in moves) _MoveCard(move: m, isActive: m.id == state.data.activeMoveId),
-          const SizedBox(height: 4),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: c.accent, foregroundColor: c.accentInk),
-            onPressed: () => showNewMoveSheet(context),
-            child: const Text('+ Start a new move'),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: c.chip, foregroundColor: c.ink),
-                  onPressed: () => Navigator.of(context)
-                      .push(MaterialPageRoute(builder: (_) => const TrashScreen())),
-                  child: const Text('🗑 Trash'),
-                ),
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 90),
+      children: [
+        for (final m in moves) _MoveCard(move: m, isActive: m.id == state.data.activeMoveId),
+        const SizedBox(height: 4),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: c.accent, foregroundColor: c.accentInk),
+          onPressed: () => showNewMoveSheet(context),
+          child: const Text('+ Start a new move'),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: c.chip, foregroundColor: c.ink),
+                onPressed: () => Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => const TrashScreen())),
+                child: const Text('🗑 Trash'),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: c.chip, foregroundColor: c.ink),
-                  onPressed: () => Navigator.of(context)
-                      .push(MaterialPageRoute(builder: (_) => const BackupScreen())),
-                  child: const Text('💾 Backup & merge'),
-                ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: c.chip, foregroundColor: c.ink),
+                onPressed: () => Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => const BackupScreen())),
+                child: const Text('💾 Backup & merge'),
               ),
-            ],
-          ),
-        ],
-      ),
+            ),
+          ],
+        ),
+      ],
     );
   }
+}
+
+Future<void> _showRenameDialog(BuildContext context, Move move) async {
+  final appState = context.read<AppState>();
+  final controller = TextEditingController(text: move.name);
+  final c = context.colors;
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Rename this move'),
+      content: TextField(
+        controller: controller,
+        autofocus: true,
+        decoration: const InputDecoration(hintText: 'Move name'),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: c.accent, foregroundColor: c.accentInk),
+          onPressed: () async {
+            final newName = controller.text.trim();
+            if (newName.isEmpty) {
+              Navigator.of(ctx).pop();
+              return;
+            }
+            // Rename (the real dart:io write) first, pop after — mirrors
+            // the Add/Edit Box sheet's Save button, which the same async-
+            // gap-before-pop ordering works reliably for.
+            await appState.renameMove(move.id, newName);
+            if (ctx.mounted) Navigator.of(ctx).pop();
+            if (context.mounted) showToast(context, 'Move renamed');
+          },
+          child: const Text('Save'),
+        ),
+      ],
+    ),
+  );
 }
 
 class _MoveCard extends StatelessWidget {
@@ -92,7 +132,23 @@ class _MoveCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(move.name, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5, color: c.ink)),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(move.name,
+                              style: TextStyle(
+                                  fontWeight: FontWeight.w700, fontSize: 14.5, color: c.ink)),
+                        ),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(6),
+                          onTap: () => _showRenameDialog(context, move),
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: Icon(Icons.edit_outlined, size: 15, color: c.sub),
+                          ),
+                        ),
+                      ],
+                    ),
                     if (routeLine.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
@@ -150,10 +206,7 @@ class _MoveCard extends StatelessWidget {
                 child: FilledButton(
                   style: FilledButton.styleFrom(
                       backgroundColor: c.chip, foregroundColor: c.ink, padding: const EdgeInsets.symmetric(vertical: 10)),
-                  onPressed: () async {
-                    await state.switchMove(move.id);
-                    if (context.mounted) Navigator.of(context).pop();
-                  },
+                  onPressed: () => state.switchMove(move.id),
                   child: const Text('Switch to this move', style: TextStyle(fontSize: 12.5)),
                 ),
               ),

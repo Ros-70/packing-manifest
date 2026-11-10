@@ -1,0 +1,136 @@
+import 'package:flutter/material.dart';
+
+import '../theme/app_colors.dart';
+
+/// A plain-language user guide — no jargon, just what each part of the
+/// app does and how to use it.
+class HelpScreen extends StatelessWidget {
+  const HelpScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('How to use this app')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+        children: const [
+          _Section(
+            title: '📦 What this app does',
+            body: 'Packing Manifest helps you keep track of everything you '
+                "pack when you're moving house. You list your boxes, tick off "
+                'moving-day tasks, print a QR sticker for each box so you can '
+                "scan it later to see what's inside, and keep one master list "
+                'of everything. It works completely offline — nothing you '
+                'type ever leaves your phone unless you choose to share it.',
+          ),
+          _Section(
+            title: '📦 Boxes tab',
+            body: 'Your main list. Tap the + button to add a box or a '
+                'standalone item (something you\'re not putting in a box, '
+                'like a bicycle). Tap any box in the list to see its full '
+                'details, including its QR code. Use the search bar and the '
+                'row of filter buttons (All, Essentials, Unpacked, Halt '
+                'stop, No sticker) to quickly find what you need.',
+          ),
+          _Section(
+            title: '✅ Tasks tab',
+            body: 'A moving-day checklist, split into "Before moving day", '
+                '"Moving day" and "After moving in". Tap the circle next to '
+                'a task to tick it off. Tap "+ Add custom task" to add your '
+                'own. You can also add, rename or remove whole categories '
+                'from this tab.',
+          ),
+          _Section(
+            title: '🏷️ Labels tab',
+            body: 'One printable label per box, each with a QR code. Scan '
+                "that code with any phone's camera later to see that box's "
+                'contents again — handy once boxes are stacked and you '
+                'can\'t read the sticker. Tap "Print all labels" to print '
+                'them all at once.',
+          ),
+          _Section(
+            title: '📋 Manifest tab',
+            body: 'One single list of every box, for sharing with movers or '
+                'keeping as a record. "Copy as text" copies a short list '
+                '(just box numbers and contents) you can paste into a '
+                'message. "Print" produces a fuller printed sheet with all '
+                'the extra details (fragile, essentials, and so on).',
+          ),
+          _Section(
+            title: '📦 Moves tab',
+            body: 'A "move" is one relocation project — most people only '
+                'ever need one, but you can start a new one for a different '
+                'move. This tab lists every move you have, lets you switch '
+                'between them, rename one (tap the pencil icon next to its '
+                "name), mark one done, or delete one (it goes to Trash, "
+                "it's not erased). This is also where Trash and Backup & "
+                'merge live.',
+          ),
+          _Section(
+            title: '🗑 Trash',
+            body: "Nothing is ever deleted immediately — deleted boxes and "
+                'moves land in Trash first, where you can restore them or '
+                'remove them for good. "Empty trash permanently" asks you to '
+                'type a confirmation word first, since that step really '
+                'cannot be undone.',
+          ),
+          _Section(
+            title: '💾 Backup & merge — sharing between two phones',
+            body: 'If two people are packing the same move on separate '
+                'phones: one person taps "Export this list" and sends the '
+                'file to the other (over WhatsApp, email, anything). The '
+                'other person opens that file — either by tapping it '
+                'directly where they received it, or using "Choose file to '
+                'import" here — and chooses "Merge with current list". This '
+                'creates one new combined list with both people\'s boxes; '
+                'neither person\'s original list is changed. "Export '
+                'everything" and "Delete ALL data" are for backing up or '
+                'wiping this phone\'s entire set of moves — both are rare, '
+                'and both ask for extra confirmation.',
+          ),
+          _Section(
+            title: '📷 Photos',
+            body: 'When adding or editing a box, tap the camera square to '
+                'attach one or more photos — useful for remembering exactly '
+                "what's in a box, or proving its condition. The first time "
+                "you do this, the app will ask permission to use your "
+                'camera and photos; this only happens once.',
+          ),
+          _Section(
+            title: '◐ Light / Dark',
+            body: 'The circle icon on the Moves tab switches between light '
+                'and dark colour themes. Your choice is remembered.',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Section extends StatelessWidget {
+  final String title;
+  final String body;
+  const _Section({required this.title, required this.body});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: c.card,
+        border: Border.all(color: c.line),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.ink)),
+          const SizedBox(height: 6),
+          Text(body, style: TextStyle(fontSize: 13, color: c.sub, height: 1.4)),
+        ],
+      ),
+    );
+  }
+}
