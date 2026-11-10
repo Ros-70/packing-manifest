@@ -7,10 +7,10 @@ list, send the file to each other (WhatsApp, email, Drive — whatever's
 easiest), and merge the two lists into one combined list without touching
 either person's original list.
 
-Four tabs — **Boxes**, **Tasks**, **Labels**, **Manifest** — plus a
-**Moves** screen (tap the 📦 icon, top-left) that lists every relocation
-project you're tracking and is also where **Trash** and **Backup & merge**
-live.
+Five tabs — **Boxes**, **Tasks**, **Labels**, **Manifest**, and **Moves**
+(which lists every relocation project you're tracking and is also where
+**Trash** and **Backup & merge** live). Tap the ❓ icon, top-left, for an
+in-app guide in plain language.
 
 ## What it needs permission for
 
@@ -27,13 +27,16 @@ is pinned to Flutter 3.27.1 — see `.github/workflows/ci.yml`).
 
 ```
 flutter pub get
-flutter build apk --debug
+flutter build apk --release
 ```
 
-The built APK lands at `build/app/outputs/flutter-apk/app-debug.apk` — copy
-it to your phone and tap it to install (you'll need to allow "install from
-unknown sources" for whichever app you used to copy the file over, since
-this isn't published on the Play Store).
+The built APK lands at `build/app/outputs/flutter-apk/app-release.apk` —
+copy it to your phone and tap it to install (you'll need to allow "install
+from unknown sources" for whichever app you used to copy the file over,
+since this isn't published on the Play Store). A debug build
+(`flutter build apk --debug` → `app-debug.apk`) also works and is faster to
+build, but is larger and slightly slower to run — use the release build for
+anything other than quick testing.
 
 ## Getting the latest build without installing anything
 
@@ -42,8 +45,10 @@ Every push to this repository runs automatically in GitHub Actions
 
 1. Open the **Actions** tab on this repository on GitHub.
 2. Click the latest green **CI** run.
-3. Scroll down to **Artifacts** and download **packing-manifest-debug-apk**.
-4. Unzip it, copy `app-debug.apk` to your phone, and tap it to install.
+3. Scroll down to **Artifacts** and download **packing-manifest-release-apk**
+   (that's the one to actually use — **packing-manifest-debug-apk** is also
+   there, kept only as a build-sanity check).
+4. Unzip it, copy `app-release.apk` to your phone, and tap it to install.
 
 ## Project layout
 

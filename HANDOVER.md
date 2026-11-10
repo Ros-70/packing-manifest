@@ -1,16 +1,38 @@
 # Handover
 
-## Status: feature-complete, CI green (analyze + 37 tests + debug APK build)
+## Status: feature-complete, CI green (analyze + 52 tests + debug & release APK builds)
 
-Built in one continuous session. Everything in the spec
-(`packing-manifest-flutter-prompt-v1_0.md`) has been implemented.
-CI is green end-to-end: `flutter analyze --fatal-warnings`, the full
-37-test suite, and `flutter build apk --debug` all pass, and the debug
-APK is up as a build artifact (see the latest successful run on the
-`ccr-56426835-u6z7o1` branch). This container itself had no Android SDK,
-so the APK build was only ever exercised through CI, not locally — see
-"What the next session should check first" below for what that still
-doesn't cover.
+Built across one continuous session plus a round of usability feedback
+from R. Everything in the original spec
+(`packing-manifest-flutter-prompt-v1_0.md`) is implemented, plus the
+follow-up requests below. CI is green end-to-end: `flutter analyze
+--fatal-warnings`, the full 52-test suite, and both `flutter build apk
+--debug` and `--release` pass, with both APKs up as build artifacts (see
+the latest successful run on the `ccr-56426835-u6z7o1` branch —
+**packing-manifest-release-apk** is the one to actually install; the
+debug one is kept only as a build-sanity check). This container itself
+had no Android SDK, so the APK builds were only ever exercised through
+CI, not locally — see "What the next session should check first" below
+for what that still doesn't cover.
+
+## Follow-up requests addressed after the initial build
+
+- Manifest "Copy as text" now omits status flags (numbers + contents
+  only); "Print" is unchanged.
+- Label-printing PDF repacked to flow compactly and fill an A4 sheet
+  instead of a fixed 10-per-page layout.
+- Trash / Backup & merge / the moves list moved from a hidden top-bar
+  icon onto their own "Moves" bottom-nav tab.
+- Any move (including the default "Packing List") can be renamed.
+- Added an in-app plain-language user guide (Help screen).
+- Task categories (before/day/after) are now editable — add, rename,
+  delete (with task reassignment) — instead of a fixed enum.
+- "Mark done" now actually freezes a move (no more box/task
+  add/edit/delete until "Reopen") instead of only changing a cosmetic
+  badge.
+- Fixed the Android app label, which was showing the raw project id
+  ("packing_manifest") instead of "Packing Manifest".
+- CI now also builds and uploads a release APK alongside the debug one.
 
 ## What's done
 
@@ -39,27 +61,31 @@ doesn't cover.
   - `version: 1.0.0+1` in `pubspec.yaml`.
   - GitHub Actions CI (`.github/workflows/ci.yml`): pinned Flutter
     3.27.1, `pub get` → `analyze --fatal-warnings` → `test
-    --concurrency=1` → `build apk --debug` → upload artifact.
+    --concurrency=1` → `build apk --debug` → `build apk --release` →
+    upload both as artifacts.
 
 ## Verified in this session
 
 - `flutter analyze`: **no issues found**.
-- `flutter test` (full suite, 37 tests, both default and
+- `flutter test` (full suite, 52 tests, both default and
   `--concurrency=1`): **all passing**, consistently, across repeated runs.
-  - `test/engine/engine_test.dart` (16 tests): every golden value in the
-    spec's table.
-  - `test/state/app_state_test.dart` (11 tests): box/move trash+restore,
-    the orphaned-trashed-box edge case, merge-on-import (fresh ids,
+  - `test/engine/engine_test.dart`: every golden value in the spec's
+    table, plus `manifestCopyText`.
+  - `test/state/app_state_test.dart`: box/move trash+restore, the
+    orphaned-trashed-box edge case, merge-on-import (fresh ids,
     `sourceOwner` tags, originals byte-for-byte untouched),
     add-as-new-list, backup restore + delete-all-data (both produce a
-    safety snapshot file on disk), the photo pipeline (saved file exists
-    on disk, caption round-trips through a reload).
-  - `test/widgets/*.dart` (10 tests, one per file by design — see note
+    safety snapshot file on disk), the photo pipeline, task-category
+    CRUD (add/rename/delete-with-reassignment/can't-delete-the-last-one),
+    and the "Mark done" lock (every blocked action, plus reopen).
+  - `test/widgets/*.dart` (one test file per test, by design — see note
     below): tab navigation, adding a box via the FAB, the box/item
-    segmented-toggle relabeling, deleting a box (asks for confirmation,
-    lands in Trash), the theme toggle, the Moves screen opening, Trash's
-    empty state / restore / typed-DELETE-gated empty-permanently flow,
-    and the Backup screen's typed-DELETE-gated delete-all-data flow.
+    segmented-toggle relabeling, deleting a box, the theme toggle, the
+    Moves tab (reachable from the bottom nav, rename reflected in the
+    UI), Trash's empty state / restore / typed-DELETE-gated
+    empty-permanently flow, the Backup screen's typed-DELETE-gated
+    delete-all-data flow, the task-category manager sheet, and the
+    locked-move banner/FAB-blocked flow.
 
 ### A note on the widget tests, for whoever picks this up next
 

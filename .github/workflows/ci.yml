@@ -44,3 +44,18 @@ jobs:
           name: packing-manifest-debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
+
+      # Release build: optimized and smaller than the debug build above.
+      # Signed with the project's debug key (android/app/build.gradle),
+      # which is fine for installing on your own phone by sideloading —
+      # this app isn't published on the Play Store, which is the only
+      # case a "real" signing key would matter for.
+      - name: flutter build apk --release
+        run: flutter build apk --release
+
+      - name: Upload release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: packing-manifest-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
