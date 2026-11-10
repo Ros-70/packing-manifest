@@ -21,19 +21,29 @@ subprojects {
 // never happen regardless of what an individual plugin's own build.gradle
 // does or doesn't declare.
 subprojects {
-    afterEvaluate { proj ->
-        if (proj.hasProperty("android")) {
-            proj.android {
-                compileOptions {
-                    sourceCompatibility = JavaVersion.VERSION_17
-                    targetCompatibility = JavaVersion.VERSION_17
-                }
+    // plugins.withId (not afterEvaluate) because Flutter's settings-based
+    // plugin loading evaluates :app before this block runs, and
+    // Project.afterEvaluate() throws once a project is already evaluated.
+    // withId fires the moment the plugin is applied, so it's safe either way.
+    plugins.withId("com.android.application") {
+        android {
+            compileOptions {
+                sourceCompatibility = JavaVersion.VERSION_17
+                targetCompatibility = JavaVersion.VERSION_17
             }
         }
-        proj.tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
-            kotlinOptions {
-                jvmTarget = "17"
+    }
+    plugins.withId("com.android.library") {
+        android {
+            compileOptions {
+                sourceCompatibility = JavaVersion.VERSION_17
+                targetCompatibility = JavaVersion.VERSION_17
             }
+        }
+    }
+    tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+        kotlinOptions {
+            jvmTarget = "17"
         }
     }
 }
