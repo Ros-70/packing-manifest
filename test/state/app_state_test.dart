@@ -257,4 +257,77 @@ void main() {
       expect(state.activeMove.taskCategories, hasLength(1));
     });
   });
+
+  group('a move marked done is locked', () {
+    test('activeMoveLocked reflects the move\'s status', () async {
+      expect(state.activeMoveLocked, false);
+      await state.toggleMoveDone(state.activeMove.id);
+      expect(state.activeMoveLocked, true);
+      await state.toggleMoveDone(state.activeMove.id);
+      expect(state.activeMoveLocked, false);
+    });
+
+    test('blocks box add/edit/delete and the fragile-sticker toggle', () async {
+      await state.saveBox(BoxItem(id: '', number: '1', fragile: true));
+      final boxId = state.activeMove.boxes.first.id;
+      await state.toggleMoveDone(state.activeMove.id);
+
+      await state.saveBox(BoxItem(id: '', number: '2'));
+      expect(state.activeMove.boxes, hasLength(1), reason: 'add should be blocked');
+
+      await state.saveBox(
+        state.activeMove.boxes.first.copyWith(contents: 'changed'),
+        editingId: boxId,
+      );
+      expect(state.activeMove.boxes.first.contents, '', reason: 'edit should be blocked');
+
+      await state.toggleFragileSticker(boxId);
+      expect(state.activeMove.boxes.first.fragileSticker, false,
+          reason: 'sticker toggle should be blocked');
+
+      await state.deleteBox(boxId);
+      expect(state.activeMove.boxes, hasLength(1), reason: 'delete should be blocked');
+    });
+
+    test('blocks task add/toggle/delete and category add/rename/delete', () async {
+      final cat = state.activeMove.taskCategories.first;
+      await state.toggleMoveDone(state.activeMove.id);
+
+      final tasksBefore = state.activeMove.tasks.length;
+      await state.addTask('New task', cat.id);
+      expect(state.activeMove.tasks.length, tasksBefore, reason: 'add task should be blocked');
+
+      final task = state.activeMove.tasks.first;
+      await state.toggleTaskDone(task.id);
+      expect(state.activeMove.tasks.first.done, task.done,
+          reason: 'toggling a task should be blocked');
+
+      await state.deleteTask(task.id);
+      expect(state.activeMove.tasks.length, tasksBefore, reason: 'delete task should be blocked');
+
+      final catsBefore = state.activeMove.taskCategories.length;
+      await state.addTaskCategory('Pets');
+      expect(state.activeMove.taskCategories.length, catsBefore,
+          reason: 'add category should be blocked');
+
+      await state.renameTaskCategory(cat.id, 'Renamed');
+      expect(state.activeMove.taskCategories.first.name, cat.name,
+          reason: 'rename category should be blocked');
+
+      final deleted = await state.deleteTaskCategory(cat.id);
+      expect(deleted, false, reason: 'delete category should be blocked');
+      expect(state.activeMove.taskCategories.length, catsBefore);
+    });
+
+    test('reopening unlocks it again', () async {
+      await state.saveBox(BoxItem(id: '', number: '1'));
+      await state.toggleMoveDone(state.activeMove.id);
+      await state.saveBox(BoxItem(id: '', number: '2'));
+      expect(state.activeMove.boxes, hasLength(1));
+
+      await state.toggleMoveDone(state.activeMove.id);
+      await state.saveBox(BoxItem(id: '', number: '2'));
+      expect(state.activeMove.boxes, hasLength(2));
+    });
+  });
 }

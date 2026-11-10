@@ -62,9 +62,17 @@ class HelpScreen extends StatelessWidget {
                 'ever need one, but you can start a new one for a different '
                 'move. This tab lists every move you have, lets you switch '
                 'between them, rename one (tap the pencil icon next to its '
-                "name), mark one done, or delete one (it goes to Trash, "
-                "it's not erased). This is also where Trash and Backup & "
-                'merge live.',
+                "name), or delete one (it goes to Trash, it's not erased). "
+                'This is also where Trash and Backup & merge live.',
+          ),
+          _Section(
+            title: '✅ Mark done / Reopen',
+            body: 'Once a move is fully finished, tap "Mark done" on its '
+                "card. A move marked done is frozen: you can't add, edit, "
+                "or delete its boxes or tasks any more (you'll see a lock "
+                'banner reminding you). Tap "Reopen" any time to unfreeze it '
+                'again. Nothing is lost either way — this is just a safety '
+                "net so a finished move's list doesn't change by accident.",
           ),
           _Section(
             title: '🗑 Trash',

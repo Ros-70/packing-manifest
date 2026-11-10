@@ -8,6 +8,7 @@ import '../models/box_item.dart';
 import '../pdfgen/pdf_builder.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
+import '../widgets/locked_move_banner.dart';
 import '../widgets/toast.dart';
 
 class LabelsTab extends StatelessWidget {
@@ -23,6 +24,7 @@ class LabelsTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 90),
       children: [
+        const LockedMoveBanner(),
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
@@ -71,7 +73,8 @@ class LabelsTab extends StatelessWidget {
             ),
           )
         else
-          for (final b in boxes) _LabelCard(box: b, move: mv),
+          for (final b in boxes)
+            _LabelCard(box: b, move: mv, locked: state.activeMoveLocked),
       ],
     );
   }
@@ -80,7 +83,8 @@ class LabelsTab extends StatelessWidget {
 class _LabelCard extends StatelessWidget {
   final BoxItem box;
   final dynamic move;
-  const _LabelCard({required this.box, required this.move});
+  final bool locked;
+  const _LabelCard({required this.box, required this.move, required this.locked});
 
   @override
   Widget build(BuildContext context) {
@@ -129,6 +133,10 @@ class _LabelCard extends StatelessWidget {
                         textStyle: const TextStyle(fontSize: 11.5),
                       ),
                       onPressed: () async {
+                        if (locked) {
+                          showToast(context, lockedMoveToastMessage);
+                          return;
+                        }
                         await context.read<AppState>().toggleFragileSticker(box.id);
                         if (context.mounted) {
                           showToast(context,

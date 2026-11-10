@@ -138,17 +138,19 @@ class BoxDetailSheet extends StatelessWidget {
           const SizedBox(height: 14),
           Row(
             children: [
-              Expanded(
-                child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: c.chip, foregroundColor: c.ink),
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                    showBoxSheet(context, boxId: b.id);
-                  },
-                  child: const Text('✏️ Edit'),
+              if (!state.activeMoveLocked) ...[
+                Expanded(
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(backgroundColor: c.chip, foregroundColor: c.ink),
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      showBoxSheet(context, boxId: b.id);
+                    },
+                    child: const Text('✏️ Edit'),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
+                const SizedBox(width: 8),
+              ],
               Expanded(
                 child: FilledButton(
                   style: FilledButton.styleFrom(backgroundColor: c.accent, foregroundColor: c.accentInk),

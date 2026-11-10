@@ -5,6 +5,7 @@ import '../engine/engine.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
 import '../widgets/box_row.dart';
+import '../widgets/locked_move_banner.dart';
 import 'box_detail_sheet.dart';
 
 class BoxesTab extends StatefulWidget {
@@ -58,6 +59,7 @@ class _BoxesTabState extends State<BoxesTab> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 90),
       children: [
+        const LockedMoveBanner(),
         Container(
           decoration: BoxDecoration(
             color: c.card,

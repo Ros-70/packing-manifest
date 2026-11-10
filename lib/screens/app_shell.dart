@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../engine/engine.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
+import '../widgets/locked_move_banner.dart';
+import '../widgets/toast.dart';
 import 'boxes_tab.dart';
 import 'help_screen.dart';
 import 'labels_tab.dart';
@@ -30,6 +32,10 @@ class _AppShellState extends State<AppShell> {
   }
 
   void _onFabPressed() {
+    if (context.read<AppState>().activeMoveLocked) {
+      showToast(context, lockedMoveToastMessage);
+      return;
+    }
     if (_tabIndex == 1) {
       showAddTaskSheet(context);
     } else {

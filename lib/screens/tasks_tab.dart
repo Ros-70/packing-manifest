@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../models/task_item.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
+import '../widgets/locked_move_banner.dart';
+import '../widgets/toast.dart';
 import 'category_manager_sheet.dart';
 import 'task_sheet.dart';
 
@@ -15,12 +17,14 @@ class TasksTab extends StatelessWidget {
     final state = context.watch<AppState>();
     final c = context.colors;
     final mv = state.activeMove;
+    final locked = state.activeMoveLocked;
     final done = mv.tasks.where((t) => t.done).length;
     final left = mv.tasks.length - done;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 90),
       children: [
+        const LockedMoveBanner(),
         Row(
           children: [
             Expanded(child: _Stat(num: '$done', label: 'tasks done')),
@@ -37,7 +41,7 @@ class TasksTab extends StatelessWidget {
                   style: TextStyle(fontSize: 11, color: c.sub, letterSpacing: .3)),
             ),
             for (final t in mv.tasks.where((t) => t.cat == cat.id))
-              _TaskRow(task: t),
+              _TaskRow(task: t, locked: locked),
           ],
         ],
         const SizedBox(height: 4),
@@ -47,7 +51,13 @@ class TasksTab extends StatelessWidget {
             foregroundColor: c.ink,
             minimumSize: const Size.fromHeight(44),
           ),
-          onPressed: () => showAddTaskSheet(context),
+          onPressed: () {
+            if (locked) {
+              showToast(context, lockedMoveToastMessage);
+            } else {
+              showAddTaskSheet(context);
+            }
+          },
           child: const Text('+ Add custom task'),
         ),
         const SizedBox(height: 8),
@@ -57,7 +67,13 @@ class TasksTab extends StatelessWidget {
             foregroundColor: c.ink,
             minimumSize: const Size.fromHeight(44),
           ),
-          onPressed: () => showCategoryManagerSheet(context),
+          onPressed: () {
+            if (locked) {
+              showToast(context, lockedMoveToastMessage);
+            } else {
+              showCategoryManagerSheet(context);
+            }
+          },
           child: const Text('⚙️ Manage categories'),
         ),
       ],
@@ -93,12 +109,22 @@ class _Stat extends StatelessWidget {
 
 class _TaskRow extends StatelessWidget {
   final TaskItem task;
-  const _TaskRow({required this.task});
+  final bool locked;
+  const _TaskRow({required this.task, required this.locked});
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final state = context.read<AppState>();
+
+    void guarded(VoidCallback action) {
+      if (locked) {
+        showToast(context, lockedMoveToastMessage);
+      } else {
+        action();
+      }
+    }
+
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
@@ -110,7 +136,7 @@ class _TaskRow extends StatelessWidget {
       child: Row(
         children: [
           GestureDetector(
-            onTap: () => state.toggleTaskDone(task.id),
+            onTap: () => guarded(() => state.toggleTaskDone(task.id)),
             child: Container(
               width: 22,
               height: 22,
@@ -137,7 +163,7 @@ class _TaskRow extends StatelessWidget {
           ),
           IconButton(
             icon: Icon(Icons.close, size: 16, color: c.sub),
-            onPressed: () => state.deleteTask(task.id),
+            onPressed: () => guarded(() => state.deleteTask(task.id)),
           ),
         ],
       ),

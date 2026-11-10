@@ -54,6 +54,12 @@ class AppState extends ChangeNotifier {
 
   Move get activeMove => _data.activeMove();
 
+  /// A move marked done is frozen: its boxes and tasks can no longer be
+  /// added, edited or deleted until it's reopened. Checked both here (as
+  /// a last line of defense) and in the UI, which should avoid even
+  /// offering these actions while locked.
+  bool get activeMoveLocked => activeMove.status == MoveStatus.completed;
+
   Future<void> init() async {
     _data = await store.load();
     _loaded = true;
@@ -161,6 +167,7 @@ class AppState extends ChangeNotifier {
   String suggestNextBoxNumber() => nextBoxNumber(activeMove);
 
   Future<void> saveBox(BoxItem box, {String? editingId}) async {
+    if (activeMoveLocked) return;
     final mv = activeMove;
     if (editingId != null) {
       final idx = mv.boxes.indexWhere((b) => b.id == editingId);
@@ -176,6 +183,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> deleteBox(String boxId) async {
+    if (activeMoveLocked) return;
     final mv = activeMove;
     final box = mv.boxes.firstWhere((b) => b.id == boxId);
     mv.boxes.removeWhere((b) => b.id == boxId);
@@ -190,6 +198,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> toggleFragileSticker(String boxId) async {
+    if (activeMoveLocked) return;
     final mv = activeMove;
     final idx = mv.boxes.indexWhere((b) => b.id == boxId);
     if (idx == -1) return;
@@ -200,6 +209,7 @@ class AppState extends ChangeNotifier {
 
   // ===================== Tasks =====================
   Future<void> toggleTaskDone(String taskId) async {
+    if (activeMoveLocked) return;
     final mv = activeMove;
     final idx = mv.tasks.indexWhere((t) => t.id == taskId);
     if (idx == -1) return;
@@ -209,12 +219,14 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> deleteTask(String taskId) async {
+    if (activeMoveLocked) return;
     final mv = activeMove;
     mv.tasks.removeWhere((t) => t.id == taskId);
     await _persist();
   }
 
   Future<void> addTask(String text, String catId) async {
+    if (activeMoveLocked) return;
     final mv = activeMove;
     mv.tasks.add(TaskItem(id: uid(), cat: catId, text: text, custom: true));
     await _persist();
@@ -222,6 +234,7 @@ class AppState extends ChangeNotifier {
 
   // ===================== Task categories =====================
   Future<void> addTaskCategory(String name) async {
+    if (activeMoveLocked) return;
     final trimmed = name.trim();
     if (trimmed.isEmpty) return;
     activeMove.taskCategories.add(TaskCategory(id: uid(), name: trimmed));
@@ -229,6 +242,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> renameTaskCategory(String catId, String newName) async {
+    if (activeMoveLocked) return;
     final trimmed = newName.trim();
     if (trimmed.isEmpty) return;
     final mv = activeMove;
@@ -242,6 +256,7 @@ class AppState extends ChangeNotifier {
   /// tasks need somewhere to live). Otherwise deletes it and reassigns any
   /// of its tasks to the first remaining category.
   Future<bool> deleteTaskCategory(String catId) async {
+    if (activeMoveLocked) return false;
     final mv = activeMove;
     if (mv.taskCategories.length <= 1) return false;
     final remaining = mv.taskCategories.where((c) => c.id != catId).toList();
