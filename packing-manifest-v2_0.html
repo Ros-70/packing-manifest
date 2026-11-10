@@ -1,0 +1,2120 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Packing Manifest</title>
+<style>
+:root{
+  --bg:#f6f3ef; --card:#ffffff; --ink:#2b231a; --sub:#7a6e5e; --line:#e7e0d6;
+  --accent:#c0622c; --accent-ink:#ffffff; --accent-soft:#f3ddce;
+  --star:#b8860b; --star-soft:#faf0d4;
+  --danger:#c0432f; --danger-soft:#f7e2de;
+  --good:#2f7a4f; --good-soft:#e3f0e6;
+  --chip:#efe8dc;
+}
+:root[data-theme="dark"]{
+  --bg:#19140f; --card:#241c15; --ink:#f1e9df; --sub:#b7a994; --line:#352a1f;
+  --accent:#e8864a; --accent-ink:#1a0f06; --accent-soft:#3a2416;
+  --star:#e3b53c; --star-soft:#3a3016;
+  --danger:#e8695a; --danger-soft:#3a1f19;
+  --good:#5cb37f; --good-soft:#1f3326;
+  --chip:#2d2419;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+body{min-height:100vh;display:flex;flex-direction:column;}
+button{font-family:inherit;}
+.app{display:flex;flex-direction:column;height:100vh;max-width:480px;margin:0 auto;width:100%;position:relative;overflow:hidden;}
+header.topbar{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;border-bottom:1px solid var(--line);flex-shrink:0;}
+header.topbar .title{flex:1;min-width:0;}
+header.topbar .title h1{font-size:17px;margin:0;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+header.topbar .title .sub{font-size:12px;color:var(--sub);margin-top:1px;}
+.iconbtn{border:none;background:var(--chip);color:var(--ink);width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;cursor:pointer;}
+.iconbtn:active{opacity:.7;}
+
+.pages{flex:1;overflow:hidden;position:relative;}
+.page{position:absolute;inset:0;display:none;flex-direction:column;overflow-y:auto;padding:14px 16px 90px;}
+.page.active{display:flex;}
+
+nav.tabbar{display:flex;border-top:1px solid var(--line);background:var(--card);flex-shrink:0;}
+nav.tabbar button{flex:1;background:none;border:none;color:var(--sub);padding:9px 2px 10px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;}
+nav.tabbar button .ic{font-size:19px;}
+nav.tabbar button.active{color:var(--accent);}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;}
+.card h3{margin:0 0 8px;font-size:14px;}
+.rowflex{display:flex;align-items:center;gap:8px;}
+.grow{flex:1;min-width:0;}
+
+input[type=text],input[type=number],input[type=date],textarea,select{
+  width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;color:var(--ink);
+  padding:9px 10px;font-size:14px;font-family:inherit;
+}
+textarea{resize:vertical;min-height:52px;}
+label.fieldlabel{font-size:11px;color:var(--sub);display:block;margin:0 0 4px 2px;text-transform:uppercase;letter-spacing:.02em;}
+.field{margin-bottom:10px;}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:none;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer;}
+.btn-accent{background:var(--accent);color:var(--accent-ink);}
+.btn-soft{background:var(--chip);color:var(--ink);}
+.btn-danger{background:var(--danger-soft);color:var(--danger);}
+.btn-block{display:flex;width:100%;}
+.btn:active{opacity:.8;}
+
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:3px 9px;border-radius:999px;background:var(--chip);color:var(--sub);white-space:nowrap;}
+.chip.on-frag{background:var(--danger-soft);color:var(--danger);}
+.chip.on-ess{background:var(--star-soft);color:var(--star);}
+.chip.on-pack{background:var(--good-soft);color:var(--good);}
+
+.seg{display:flex;background:var(--chip);border-radius:11px;padding:3px;gap:3px;}
+.seg button{flex:1;border:none;background:none;color:var(--sub);padding:7px 4px;border-radius:9px;font-size:12.5px;font-weight:600;cursor:pointer;}
+.seg button.active{background:var(--card);color:var(--ink);}
+
+.boxrow{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:11px 12px;margin-bottom:9px;cursor:pointer;}
+.boxrow:active{opacity:.85;}
+.boxrow .top{display:flex;align-items:center;gap:8px;}
+.boxnum{background:var(--accent-soft);color:var(--accent);font-weight:800;font-size:13px;border-radius:8px;padding:4px 9px;flex-shrink:0;}
+.boxroute{font-size:13px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:600;}
+.boxcontents{font-size:12px;color:var(--sub);margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.boxchips{display:flex;gap:5px;margin-top:7px;flex-wrap:wrap;}
+
+.progresswrap{margin-top:4px;}
+.progressbar{height:7px;background:var(--chip);border-radius:99px;overflow:hidden;margin-top:5px;}
+.progressbar > div{height:100%;background:var(--good);border-radius:99px;transition:width .25s;}
+.progresslabel{font-size:11px;color:var(--sub);display:flex;justify-content:space-between;}
+
+.empty{text-align:center;padding:40px 10px;color:var(--sub);font-size:13px;}
+.empty .big{font-size:34px;margin-bottom:8px;}
+
+.searchbar{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:11px;padding:8px 10px;margin-bottom:12px;}
+.searchbar input{border:none;background:none;padding:0;font-size:14px;}
+.searchbar .ic{color:var(--sub);}
+
+.fab{position:absolute;right:16px;bottom:78px;width:54px;height:54px;border-radius:50%;background:var(--accent);color:var(--accent-ink);
+  border:none;font-size:26px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,.25);cursor:pointer;z-index:5;}
+.fab:active{opacity:.85;}
+
+.sheet-overlay{position:absolute;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:20;}
+.sheet-overlay.show{display:flex;}
+.sheet{background:var(--card);border-radius:18px 18px 0 0;width:100%;max-height:88%;overflow-y:auto;padding:16px 16px 26px;}
+.sheet-handle{width:40px;height:4px;background:var(--line);border-radius:4px;margin:0 auto 12px;}
+.sheet h2{font-size:17px;margin:0 0 12px;}
+.sheet .closebtn{position:absolute;top:14px;right:14px;}
+
+.checkrow{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:8px;}
+.checkrow .ck{width:22px;height:22px;border-radius:7px;border:2px solid var(--line);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;cursor:pointer;}
+.checkrow .ck.done{background:var(--good);border-color:var(--good);color:#fff;}
+.checkrow .txt{flex:1;font-size:13.5px;}
+.checkrow .txt.done{text-decoration:line-through;color:var(--sub);}
+.checkrow .del{color:var(--sub);background:none;border:none;font-size:16px;cursor:pointer;padding:2px 4px;}
+.cat-head{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--sub);margin:16px 2px 8px;}
+.cat-head:first-child{margin-top:2px;}
+
+.movecard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin-bottom:10px;cursor:pointer;}
+.movecard.isactive{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;}
+.movecard .mname{font-weight:700;font-size:14.5px;}
+.movecard .mroute{font-size:12px;color:var(--sub);margin-top:2px;}
+.movecard .mmeta{font-size:11px;color:var(--sub);margin-top:6px;display:flex;gap:10px;}
+.badge-active{background:var(--good-soft);color:var(--good);font-size:10px;padding:2px 8px;border-radius:99px;font-weight:700;}
+.badge-done{background:var(--chip);color:var(--sub);font-size:10px;padding:2px 8px;border-radius:99px;font-weight:700;}
+
+.toast{position:absolute;bottom:92px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--ink);color:var(--bg);
+  padding:9px 16px;border-radius:99px;font-size:12.5px;opacity:0;pointer-events:none;transition:opacity .2s, transform .2s;z-index:50;white-space:nowrap;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+.labelcard{background:#fff;color:#111;border:1px solid #ccc;border-radius:10px;padding:10px;margin-bottom:12px;display:flex;gap:10px;align-items:center;}
+.labelcard canvas{width:84px;height:84px;flex-shrink:0;}
+.labelcard .ltxt{flex:1;min-width:0;}
+.labelcard .lnum{font-size:20px;font-weight:800;}
+.labelcard .lroute{font-size:12px;color:#555;margin-top:2px;}
+.labelcard .lflags{font-size:11px;margin-top:4px;color:#a33;font-weight:700;}
+
+.detail-qr{display:flex;flex-direction:column;align-items:center;padding:12px 0 6px;}
+.detail-qr canvas{width:168px;height:168px;}
+.detail-qr .hint{font-size:11px;color:var(--sub);margin-top:8px;text-align:center;max-width:260px;}
+
+.toggleflag{display:flex;align-items:center;justify-content:space-between;background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:10px 12px;margin-bottom:8px;}
+.toggleflag .tf-label{font-size:13.5px;display:flex;align-items:center;gap:7px;}
+.switch{position:relative;width:42px;height:25px;flex-shrink:0;}
+.switch input{opacity:0;width:0;height:0;}
+.switch .slider{position:absolute;inset:0;background:var(--line);border-radius:99px;transition:.2s;cursor:pointer;}
+.switch .slider:before{content:"";position:absolute;width:19px;height:19px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;}
+.switch input:checked + .slider{background:var(--accent);}
+.switch input:checked + .slider:before{transform:translateX(17px);}
+
+.filterscroll{display:flex;gap:7px;overflow-x:auto;padding-bottom:2px;margin-bottom:12px;-webkit-overflow-scrolling:touch;}
+.filterscroll::-webkit-scrollbar{display:none;}
+.filterchip{flex-shrink:0;border:none;background:var(--chip);color:var(--sub);padding:7px 13px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap;cursor:pointer;}
+.filterchip.active{background:var(--accent);color:var(--accent-ink);}
+
+.alertbanner{display:flex;align-items:center;gap:8px;background:var(--danger-soft);color:var(--danger);border-radius:12px;padding:10px 12px;font-size:12.5px;font-weight:600;margin-bottom:12px;}
+
+.chip.on-halt{background:var(--star-soft);color:var(--star);}
+.chip.on-haltdone{background:var(--good-soft);color:var(--good);}
+.chip.on-nosticker{background:var(--danger-soft);color:var(--danger);}
+
+.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px;text-align:center;}
+.stat .num{font-size:22px;font-weight:800;color:var(--accent);}
+.stat .lbl{font-size:11px;color:var(--sub);margin-top:2px;}
+
+@media print{
+  body *{visibility:hidden;}
+  #printArea{display:block !important;}
+  #printArea, #printArea *{visibility:visible;}
+  #printArea{position:absolute;left:0;top:0;width:100%;padding:12px;}
+  .labelgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+}
+#printArea{display:none;}
+
+/* ===== kind (box/item) segmented toggle ===== */
+.segrow{display:flex;gap:8px;margin-bottom:12px;}
+.segbtn{flex:1;border:1px solid var(--line);background:var(--card);color:var(--sub);padding:9px 10px;border-radius:11px;font-size:13px;font-weight:700;cursor:pointer;text-align:center;}
+.segbtn.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);}
+.chip.on-item{background:var(--accent-soft);color:var(--accent);}
+
+/* ===== photos ===== */
+.photogrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0;}
+.photothumb{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);}
+.photothumb img{width:100%;height:78px;object-fit:cover;display:block;}
+.photothumb input{width:100%;border:none;border-top:1px solid var(--line);background:var(--card);color:var(--ink);font-size:10.5px;padding:4px 5px;box-sizing:border-box;}
+.photothumb .rmPhoto{position:absolute;top:3px;right:3px;background:rgba(0,0,0,.6);color:#fff;border:none;border-radius:50%;width:20px;height:20px;font-size:12px;line-height:20px;text-align:center;cursor:pointer;padding:0;}
+.detailphotogrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px;}
+.detailphotogrid figure{margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);}
+.detailphotogrid img{width:100%;height:110px;object-fit:cover;display:block;}
+.detailphotogrid figcaption{font-size:11px;color:var(--sub);padding:5px 6px;}
+
+/* ===== confirm dialog ===== */
+#sheetConfirm .sheet{max-width:420px;}
+#sheetConfirm p{font-size:13.5px;color:var(--sub);line-height:1.5;}
+#sheetConfirm input[type=text]{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 12px;font-size:14px;box-sizing:border-box;margin-top:8px;}
+
+/* ===== trash / backup lists ===== */
+.trashcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 13px;margin-bottom:10px;}
+.trashcard .tname{font-weight:700;font-size:13.5px;}
+.trashcard .tmeta{font-size:11px;color:var(--sub);margin-top:3px;}
+.freshmeta{font-size:10.5px;color:var(--sub);margin-top:5px;line-height:1.5;}
+.ownerchip{display:inline-block;background:var(--chip);color:var(--sub);border-radius:999px;padding:3px 9px;font-size:10.5px;font-weight:600;margin-top:6px;}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <header class="topbar">
+    <button class="iconbtn" id="btnMoves" title="Moves">📦</button>
+    <div class="title">
+      <h1 id="moveTitle">—</h1>
+      <div class="sub" id="moveSub">—</div>
+    </div>
+    <button class="iconbtn" id="btnTheme" title="Theme">◐</button>
+  </header>
+
+  <div class="pages">
+
+    <!-- BOXES TAB -->
+    <section class="page active" id="page-boxes">
+      <div class="searchbar">
+        <span class="ic">🔎</span>
+        <input type="text" id="boxSearch" placeholder="Search boxes, rooms, contents…">
+      </div>
+      <div class="filterscroll" id="boxFilterSeg">
+        <button class="filterchip active" data-f="all">All</button>
+        <button class="filterchip" data-f="essential">⭐ Essentials</button>
+        <button class="filterchip" data-f="unpacked">Unpacked</button>
+        <button class="filterchip" data-f="halt">⏸ Halt stop</button>
+        <button class="filterchip" data-f="nosticker">🏷️ No sticker</button>
+      </div>
+      <div class="alertbanner" id="stickerAlert" style="display:none;"></div>
+      <div class="progresswrap">
+        <div class="progresslabel"><span id="packProgLabel">0 of 0 packed</span><span id="arrProgLabel">0 of 0 arrived</span></div>
+        <div class="progressbar"><div id="packProgBar" style="width:0%"></div></div>
+      </div>
+      <div id="boxList" style="margin-top:12px;"></div>
+      <div class="empty" id="boxEmpty" style="display:none;">
+        <div class="big">📭</div>
+        No boxes yet. Tap + to add your first box.
+      </div>
+      <div class="empty" id="boxNoMatch" style="display:none;">
+        <div class="big">🔍</div>
+        No boxes match this search or filter.
+      </div>
+    </section>
+
+    <!-- TASKS TAB -->
+    <section class="page" id="page-tasks">
+      <div class="statgrid">
+        <div class="stat"><div class="num" id="taskDoneCount">0</div><div class="lbl">tasks done</div></div>
+        <div class="stat"><div class="num" id="taskLeftCount">0</div><div class="lbl">tasks left</div></div>
+      </div>
+      <div id="taskList"></div>
+      <button class="btn btn-soft btn-block" id="btnAddTask" style="margin-top:4px;">+ Add custom task</button>
+    </section>
+
+    <!-- LABELS TAB -->
+    <section class="page" id="page-labels">
+      <div class="card">
+        <h3>Printable box labels</h3>
+        <div class="sub" style="font-size:12px;color:var(--sub);margin-bottom:10px;">
+          One label per box — box number, destination room, and a scannable QR code linking to that box's full contents. Print and stick one on each carton.
+        </div>
+        <button class="btn btn-accent btn-block" id="btnPrintLabels">🖨️ Print all labels</button>
+      </div>
+      <div id="labelList"></div>
+      <div class="empty" id="labelEmpty" style="display:none;">
+        <div class="big">🏷️</div>
+        Add some boxes first — labels appear here automatically.
+      </div>
+    </section>
+
+    <!-- MANIFEST TAB -->
+    <section class="page" id="page-manifest">
+      <div class="statgrid">
+        <div class="stat"><div class="num" id="mBoxCount">0</div><div class="lbl">total boxes</div></div>
+        <div class="stat"><div class="num" id="mRoomCount">0</div><div class="lbl">rooms</div></div>
+      </div>
+      <div class="card">
+        <h3>Full manifest</h3>
+        <div class="sub" style="font-size:12px;color:var(--sub);margin-bottom:10px;">Every box across this move, in one list — for sharing with movers or keeping as a backup.</div>
+        <div class="rowflex" style="gap:8px;">
+          <button class="btn btn-soft grow" id="btnCopyManifest">📋 Copy as text</button>
+          <button class="btn btn-soft grow" id="btnPrintManifest">🖨️ Print</button>
+        </div>
+      </div>
+      <div id="manifestList"></div>
+    </section>
+
+  </div>
+
+  <nav class="tabbar">
+    <button class="active" data-tab="boxes"><span class="ic">📦</span>Boxes</button>
+    <button data-tab="tasks"><span class="ic">✅</span>Tasks</button>
+    <button data-tab="labels"><span class="ic">🏷️</span>Labels</button>
+    <button data-tab="manifest"><span class="ic">📋</span>Manifest</button>
+  </nav>
+
+  <button class="fab" id="fabAdd">+</button>
+
+  <!-- MOVES SHEET -->
+  <div class="sheet-overlay" id="sheetMoves">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <h2>Your moves</h2>
+      <div id="moveListUI"></div>
+      <button class="btn btn-accent btn-block" id="btnNewMove" style="margin-top:6px;">+ Start a new move</button>
+      <div class="rowflex" style="gap:8px;margin-top:8px;">
+        <button class="btn btn-soft grow" id="btnOpenTrash">🗑 Trash</button>
+        <button class="btn btn-soft grow" id="btnOpenBackup">💾 Backup &amp; merge</button>
+      </div>
+      <button class="btn btn-soft btn-block" id="btnCloseMoves" style="margin-top:8px;">Close</button>
+    </div>
+  </div>
+
+  <!-- NEW MOVE SHEET -->
+  <div class="sheet-overlay" id="sheetNewMove">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <h2>New move</h2>
+      <div class="field"><label class="fieldlabel">Move name</label><input type="text" id="nmName" placeholder="e.g. Delhi → Mumbai, Dec 2026"></div>
+      <div class="field"><label class="fieldlabel">Packed by (your name, optional)</label><input type="text" id="nmOwner" placeholder="e.g. Rohan"></div>
+      <div class="field"><label class="fieldlabel">Moving from</label><input type="text" id="nmFrom" placeholder="Old address / area"></div>
+      <div class="field"><label class="fieldlabel">Moving to</label><input type="text" id="nmTo" placeholder="New address / area"></div>
+      <div class="field"><label class="fieldlabel">Interim halt (optional)</label><input type="text" id="nmHalt" placeholder="Temporary storage / stop, if any"></div>
+      <div class="field"><label class="fieldlabel">Move date</label><input type="date" id="nmDate"></div>
+      <button class="btn btn-accent btn-block" id="btnSaveNewMove">Create move</button>
+      <button class="btn btn-soft btn-block" id="btnCancelNewMove" style="margin-top:8px;">Cancel</button>
+    </div>
+  </div>
+
+  <!-- ADD/EDIT BOX SHEET -->
+  <div class="sheet-overlay" id="sheetBox">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <h2 id="boxSheetTitle">Add box</h2>
+      <div class="segrow" id="kindSeg">
+        <button class="segbtn active" data-k="box" type="button">📦 Box</button>
+        <button class="segbtn" data-k="item" type="button">🚲 Standalone item</button>
+      </div>
+      <div class="field"><label class="fieldlabel" id="bxNumberLabel">Box number / label</label><input type="text" id="bxNumber" placeholder="e.g. 12 or K-3"></div>
+      <div class="rowflex">
+        <div class="field grow"><label class="fieldlabel">From room</label><input type="text" id="bxFrom" list="roomList" placeholder="e.g. Kitchen"></div>
+        <div class="field grow"><label class="fieldlabel">To room</label><input type="text" id="bxTo" list="roomList" placeholder="e.g. Kitchen"></div>
+      </div>
+      <datalist id="roomList"></datalist>
+      <div class="field"><label class="fieldlabel" id="bxContentsLabel">Contents</label><textarea id="bxContents" placeholder="Plates, pots, pans, spice jars…"></textarea></div>
+      <div class="field">
+        <label class="fieldlabel">Photos (optional — more than one allowed)</label>
+        <input type="file" id="bxPhotoInput" accept="image/*" multiple>
+        <div class="photogrid" id="bxPhotoGrid"></div>
+      </div>
+      <div class="toggleflag">
+        <div class="tf-label">⚠️ Fragile</div>
+        <label class="switch"><input type="checkbox" id="bxFragile"><span class="slider"></span></label>
+      </div>
+      <div class="toggleflag" id="stickerRow" style="display:none;">
+        <div class="tf-label">🏷️ Fragile sticker attached on box</div>
+        <label class="switch"><input type="checkbox" id="bxSticker"><span class="slider"></span></label>
+      </div>
+      <div class="toggleflag">
+        <div class="tf-label">⭐ Essentials — need this first</div>
+        <label class="switch"><input type="checkbox" id="bxEssential"><span class="slider"></span></label>
+      </div>
+      <div class="toggleflag">
+        <div class="tf-label">📦 Packed</div>
+        <label class="switch"><input type="checkbox" id="bxPacked"><span class="slider"></span></label>
+      </div>
+      <div class="toggleflag">
+        <div class="tf-label">⏸ Stops at interim halt (partial unpack)</div>
+        <label class="switch"><input type="checkbox" id="bxHalt"><span class="slider"></span></label>
+      </div>
+      <div class="field" id="haltNotesRow" style="display:none;">
+        <label class="fieldlabel">What to take out at the halt</label>
+        <textarea id="bxHaltNotes" placeholder="e.g. Winter clothes, spare bedsheets"></textarea>
+      </div>
+      <div class="toggleflag" id="haltDoneRow" style="display:none;">
+        <div class="tf-label">↺ Reopened &amp; repacked at halt</div>
+        <label class="switch"><input type="checkbox" id="bxHaltDone"><span class="slider"></span></label>
+      </div>
+      <div class="toggleflag">
+        <div class="tf-label">✅ Arrived at destination</div>
+        <label class="switch"><input type="checkbox" id="bxArrived"><span class="slider"></span></label>
+      </div>
+      <button class="btn btn-accent btn-block" id="btnSaveBox" style="margin-top:6px;">Save box</button>
+      <button class="btn btn-danger btn-block" id="btnDeleteBox" style="margin-top:8px;display:none;">Delete box</button>
+      <button class="btn btn-soft btn-block" id="btnCancelBox" style="margin-top:8px;">Cancel</button>
+    </div>
+  </div>
+
+  <!-- BOX DETAIL SHEET (view + QR) -->
+  <div class="sheet-overlay" id="sheetBoxDetail">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <h2 id="detailTitle">Box</h2>
+      <div class="detail-qr">
+        <canvas id="detailQrCanvas"></canvas>
+        <div class="hint">Scan to see this box's full contents — handy once boxes are stacked and unlabeled.</div>
+      </div>
+      <div id="detailMeta"></div>
+      <div class="detailphotogrid" id="detailPhotoGrid"></div>
+      <div class="rowflex" style="margin-top:10px;gap:8px;">
+        <button class="btn btn-soft grow" id="btnEditFromDetail">✏️ Edit</button>
+        <button class="btn btn-accent grow" id="btnCloseDetail">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD TASK SHEET -->
+  <div class="sheet-overlay" id="sheetTask">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <h2>Add task</h2>
+      <div class="field"><label class="fieldlabel">Task</label><input type="text" id="tkText" placeholder="e.g. Transfer electricity connection"></div>
+      <div class="field"><label class="fieldlabel">Category</label>
+        <select id="tkCat">
+          <option value="before">Before moving day</option>
+          <option value="day">Moving day</option>
+          <option value="after">After moving in</option>
+        </select>
+      </div>
+      <button class="btn btn-accent btn-block" id="btnSaveTask">Add task</button>
+      <button class="btn btn-soft btn-block" id="btnCancelTask" style="margin-top:8px;">Cancel</button>
+    </div>
+  </div>
+
+  <!-- TRASH SHEET -->
+  <div class="sheet-overlay" id="sheetTrash">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <h2>Trash</h2>
+      <div class="sub" style="font-size:12px;color:var(--sub);margin-bottom:10px;">Deleted boxes and moves land here first. Restore them, or remove them for good.</div>
+      <div id="trashList"></div>
+      <div class="empty" id="trashEmpty" style="display:none;"><div class="big">🗑</div>Trash is empty.</div>
+      <button class="btn btn-danger btn-block" id="btnEmptyTrash" style="margin-top:6px;">Empty trash permanently</button>
+      <button class="btn btn-soft btn-block" id="btnCloseTrash" style="margin-top:8px;">Close</button>
+    </div>
+  </div>
+
+  <!-- BACKUP & MERGE SHEET -->
+  <div class="sheet-overlay" id="sheetBackup">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <h2>Backup &amp; merge</h2>
+      <div class="card">
+        <h3>Export</h3>
+        <div class="sub" style="font-size:12px;color:var(--sub);margin-bottom:10px;">Save a file you can send to the other packer's phone, or keep as a backup.</div>
+        <div class="rowflex" style="gap:8px;">
+          <button class="btn btn-soft grow" id="btnExportMove">Export this list</button>
+          <button class="btn btn-soft grow" id="btnExportAll">Export everything</button>
+        </div>
+      </div>
+      <div class="card" style="margin-top:10px;">
+        <h3>Import</h3>
+        <div class="sub" style="font-size:12px;color:var(--sub);margin-bottom:10px;">Bring in a file exported from the other phone, or restore a backup.</div>
+        <input type="file" id="importFileInput" accept="application/json,.json">
+      </div>
+      <div class="card" style="margin-top:10px;border-color:var(--danger);">
+        <h3 style="color:var(--danger);">Danger zone</h3>
+        <div class="sub" style="font-size:12px;color:var(--sub);margin-bottom:10px;">Erase every move, box and task in this app, on this phone. A safety copy is kept automatically before this runs.</div>
+        <button class="btn btn-danger btn-block" id="btnDeleteAllData">Delete ALL data</button>
+      </div>
+      <button class="btn btn-soft btn-block" id="btnCloseBackup" style="margin-top:10px;">Close</button>
+    </div>
+  </div>
+
+  <!-- GENERIC CONFIRM SHEET -->
+  <div class="sheet-overlay" id="sheetConfirm">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <h2 id="cfTitle">Are you sure?</h2>
+      <p id="cfMsg"></p>
+      <input type="text" id="cfTypeInput" style="display:none;" placeholder="Type DELETE to confirm">
+      <button class="btn btn-danger btn-block" id="cfConfirmBtn" style="margin-top:12px;">Confirm</button>
+      <button class="btn btn-soft btn-block" id="cfCancelBtn" style="margin-top:8px;">Cancel</button>
+      <div class="rowflex" id="cfExtraRow" style="gap:8px;margin-top:8px;display:none;"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <div id="printArea"></div>
+</div>
+
+<script>
+/* QRCode for JavaScript — Copyright (c) 2009 Kazuhiko Arase, MIT licensed.
+   Bundled into a single offline, dependency-free global (window.QRCodeLib)
+   for use inside this self-contained app. No network calls. */
+(function (global) {
+"use strict";
+
+var QRMath = {
+    glog: function (n) {
+        if (n < 1) { throw new Error("glog(" + n + ")"); }
+        return QRMath.LOG_TABLE[n];
+    },
+    gexp: function (n) {
+        while (n < 0) { n += 255; }
+        while (n >= 256) { n -= 255; }
+        return QRMath.EXP_TABLE[n];
+    },
+    EXP_TABLE: new Array(256),
+    LOG_TABLE: new Array(256)
+};
+for (var i = 0; i < 8; i++) { QRMath.EXP_TABLE[i] = 1 << i; }
+for (var i = 8; i < 256; i++) {
+    QRMath.EXP_TABLE[i] = QRMath.EXP_TABLE[i - 4] ^ QRMath.EXP_TABLE[i - 5] ^ QRMath.EXP_TABLE[i - 6] ^ QRMath.EXP_TABLE[i - 8];
+}
+for (var i = 0; i < 255; i++) { QRMath.LOG_TABLE[QRMath.EXP_TABLE[i]] = i; }
+
+var QRMode = { MODE_NUMBER: 1 << 0, MODE_ALPHA_NUM: 1 << 1, MODE_8BIT_BYTE: 1 << 2, MODE_KANJI: 1 << 3 };
+var QRErrorCorrectLevel = { L: 1, M: 0, Q: 3, H: 2 };
+var QRMaskPattern = { PATTERN000: 0, PATTERN001: 1, PATTERN010: 2, PATTERN011: 3, PATTERN100: 4, PATTERN101: 5, PATTERN110: 6, PATTERN111: 7 };
+
+function QRPolynomial(num, shift) {
+    if (num.length === undefined) { throw new Error(num.length + "/" + shift); }
+    var offset = 0;
+    while (offset < num.length && num[offset] === 0) { offset++; }
+    this.num = new Array(num.length - offset + shift);
+    for (var i = 0; i < num.length - offset; i++) { this.num[i] = num[i + offset]; }
+}
+QRPolynomial.prototype = {
+    get: function (index) { return this.num[index]; },
+    getLength: function () { return this.num.length; },
+    multiply: function (e) {
+        var num = new Array(this.getLength() + e.getLength() - 1);
+        for (var i = 0; i < this.getLength(); i++) {
+            for (var j = 0; j < e.getLength(); j++) {
+                num[i + j] ^= QRMath.gexp(QRMath.glog(this.get(i)) + QRMath.glog(e.get(j)));
+            }
+        }
+        return new QRPolynomial(num, 0);
+    },
+    mod: function (e) {
+        if (this.getLength() - e.getLength() < 0) { return this; }
+        var ratio = QRMath.glog(this.get(0)) - QRMath.glog(e.get(0));
+        var num = new Array(this.getLength());
+        for (var i = 0; i < this.getLength(); i++) { num[i] = this.get(i); }
+        for (var x = 0; x < e.getLength(); x++) { num[x] ^= QRMath.gexp(QRMath.glog(e.get(x)) + ratio); }
+        return new QRPolynomial(num, 0).mod(e);
+    }
+};
+
+var QRUtil = {
+    PATTERN_POSITION_TABLE: [
+        [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50],
+        [6, 30, 54], [6, 32, 58], [6, 34, 62], [6, 26, 46, 66], [6, 26, 48, 70], [6, 26, 50, 74], [6, 30, 54, 78],
+        [6, 30, 56, 82], [6, 30, 58, 86], [6, 34, 62, 90], [6, 28, 50, 72, 94], [6, 26, 50, 74, 98], [6, 30, 54, 78, 102],
+        [6, 28, 54, 80, 106], [6, 32, 58, 84, 110], [6, 30, 58, 86, 114], [6, 34, 62, 90, 118], [6, 26, 50, 74, 98, 122],
+        [6, 30, 54, 78, 102, 126], [6, 26, 52, 78, 104, 130], [6, 30, 56, 82, 108, 134], [6, 34, 60, 86, 112, 138],
+        [6, 30, 58, 86, 114, 142], [6, 34, 62, 90, 118, 146], [6, 30, 54, 78, 102, 126, 150], [6, 24, 50, 76, 102, 128, 154],
+        [6, 28, 54, 80, 106, 132, 158], [6, 32, 58, 84, 110, 136, 162], [6, 26, 54, 82, 110, 138, 166], [6, 30, 58, 86, 114, 142, 170]
+    ],
+    G15: (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0),
+    G18: (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0),
+    G15_MASK: (1 << 14) | (1 << 12) | (1 << 10) | (1 << 4) | (1 << 1),
+    getBCHTypeInfo: function (data) {
+        var d = data << 10;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) >= 0) {
+            d ^= (QRUtil.G15 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15)));
+        }
+        return ((data << 10) | d) ^ QRUtil.G15_MASK;
+    },
+    getBCHTypeNumber: function (data) {
+        var d = data << 12;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) >= 0) {
+            d ^= (QRUtil.G18 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18)));
+        }
+        return (data << 12) | d;
+    },
+    getBCHDigit: function (data) {
+        var digit = 0;
+        while (data !== 0) { digit++; data >>>= 1; }
+        return digit;
+    },
+    getPatternPosition: function (typeNumber) { return QRUtil.PATTERN_POSITION_TABLE[typeNumber - 1]; },
+    getMask: function (maskPattern, i, j) {
+        switch (maskPattern) {
+            case QRMaskPattern.PATTERN000: return (i + j) % 2 === 0;
+            case QRMaskPattern.PATTERN001: return i % 2 === 0;
+            case QRMaskPattern.PATTERN010: return j % 3 === 0;
+            case QRMaskPattern.PATTERN011: return (i + j) % 3 === 0;
+            case QRMaskPattern.PATTERN100: return (Math.floor(i / 2) + Math.floor(j / 3)) % 2 === 0;
+            case QRMaskPattern.PATTERN101: return (i * j) % 2 + (i * j) % 3 === 0;
+            case QRMaskPattern.PATTERN110: return ((i * j) % 2 + (i * j) % 3) % 2 === 0;
+            case QRMaskPattern.PATTERN111: return ((i * j) % 3 + (i + j) % 2) % 2 === 0;
+            default: throw new Error("bad maskPattern:" + maskPattern);
+        }
+    },
+    getErrorCorrectPolynomial: function (errorCorrectLength) {
+        var a = new QRPolynomial([1], 0);
+        for (var i = 0; i < errorCorrectLength; i++) { a = a.multiply(new QRPolynomial([1, QRMath.gexp(i)], 0)); }
+        return a;
+    },
+    getLengthInBits: function (mode, type) {
+        if (1 <= type && type < 10) {
+            switch (mode) {
+                case QRMode.MODE_NUMBER: return 10;
+                case QRMode.MODE_ALPHA_NUM: return 9;
+                case QRMode.MODE_8BIT_BYTE: return 8;
+                case QRMode.MODE_KANJI: return 8;
+                default: throw new Error("mode:" + mode);
+            }
+        } else if (type < 27) {
+            switch (mode) {
+                case QRMode.MODE_NUMBER: return 12;
+                case QRMode.MODE_ALPHA_NUM: return 11;
+                case QRMode.MODE_8BIT_BYTE: return 16;
+                case QRMode.MODE_KANJI: return 10;
+                default: throw new Error("mode:" + mode);
+            }
+        } else if (type < 41) {
+            switch (mode) {
+                case QRMode.MODE_NUMBER: return 14;
+                case QRMode.MODE_ALPHA_NUM: return 13;
+                case QRMode.MODE_8BIT_BYTE: return 16;
+                case QRMode.MODE_KANJI: return 12;
+                default: throw new Error("mode:" + mode);
+            }
+        } else { throw new Error("type:" + type); }
+    },
+    getLostPoint: function (qrCode) {
+        var moduleCount = qrCode.getModuleCount();
+        var lostPoint = 0;
+        var row = 0, col = 0;
+        for (row = 0; row < moduleCount; row++) {
+            for (col = 0; col < moduleCount; col++) {
+                var sameCount = 0;
+                var dark = qrCode.isDark(row, col);
+                for (var r = -1; r <= 1; r++) {
+                    if (row + r < 0 || moduleCount <= row + r) { continue; }
+                    for (var c = -1; c <= 1; c++) {
+                        if (col + c < 0 || moduleCount <= col + c) { continue; }
+                        if (r === 0 && c === 0) { continue; }
+                        if (dark === qrCode.isDark(row + r, col + c)) { sameCount++; }
+                    }
+                }
+                if (sameCount > 5) { lostPoint += (3 + sameCount - 5); }
+            }
+        }
+        for (row = 0; row < moduleCount - 1; row++) {
+            for (col = 0; col < moduleCount - 1; col++) {
+                var count = 0;
+                if (qrCode.isDark(row, col)) count++;
+                if (qrCode.isDark(row + 1, col)) count++;
+                if (qrCode.isDark(row, col + 1)) count++;
+                if (qrCode.isDark(row + 1, col + 1)) count++;
+                if (count === 0 || count === 4) { lostPoint += 3; }
+            }
+        }
+        for (row = 0; row < moduleCount; row++) {
+            for (col = 0; col < moduleCount - 6; col++) {
+                if (qrCode.isDark(row, col) && !qrCode.isDark(row, col + 1) && qrCode.isDark(row, col + 2) &&
+                    qrCode.isDark(row, col + 3) && qrCode.isDark(row, col + 4) && !qrCode.isDark(row, col + 5) && qrCode.isDark(row, col + 6)) {
+                    lostPoint += 40;
+                }
+            }
+        }
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount - 6; row++) {
+                if (qrCode.isDark(row, col) && !qrCode.isDark(row + 1, col) && qrCode.isDark(row + 2, col) &&
+                    qrCode.isDark(row + 3, col) && qrCode.isDark(row + 4, col) && !qrCode.isDark(row + 5, col) && qrCode.isDark(row + 6, col)) {
+                    lostPoint += 40;
+                }
+            }
+        }
+        var darkCount = 0;
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount; row++) {
+                if (qrCode.isDark(row, col)) { darkCount++; }
+            }
+        }
+        var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+        lostPoint += ratio * 10;
+        return lostPoint;
+    }
+};
+
+function QR8bitByte(data) {
+    this.mode = QRMode.MODE_8BIT_BYTE;
+    this.data = data;
+}
+QR8bitByte.prototype = {
+    getLength: function () { return this.data.length; },
+    write: function (buffer) {
+        for (var i = 0; i < this.data.length; i++) { buffer.put(this.data.charCodeAt(i), 8); }
+    }
+};
+
+function QRBitBuffer() { this.buffer = []; this.length = 0; }
+QRBitBuffer.prototype = {
+    get: function (index) {
+        var bufIndex = Math.floor(index / 8);
+        return ((this.buffer[bufIndex] >>> (7 - index % 8)) & 1) == 1;
+    },
+    put: function (num, length) {
+        for (var i = 0; i < length; i++) { this.putBit(((num >>> (length - i - 1)) & 1) == 1); }
+    },
+    getLengthInBits: function () { return this.length; },
+    putBit: function (bit) {
+        var bufIndex = Math.floor(this.length / 8);
+        if (this.buffer.length <= bufIndex) { this.buffer.push(0); }
+        if (bit) { this.buffer[bufIndex] |= (0x80 >>> (this.length % 8)); }
+        this.length++;
+    }
+};
+
+function QRRSBlock(totalCount, dataCount) { this.totalCount = totalCount; this.dataCount = dataCount; }
+QRRSBlock.RS_BLOCK_TABLE = [
+    [1, 26, 19], [1, 26, 16], [1, 26, 13], [1, 26, 9],
+    [1, 44, 34], [1, 44, 28], [1, 44, 22], [1, 44, 16],
+    [1, 70, 55], [1, 70, 44], [2, 35, 17], [2, 35, 13],
+    [1, 100, 80], [2, 50, 32], [2, 50, 24], [4, 25, 9],
+    [1, 134, 108], [2, 67, 43], [2, 33, 15, 2, 34, 16], [2, 33, 11, 2, 34, 12],
+    [2, 86, 68], [4, 43, 27], [4, 43, 19], [4, 43, 15],
+    [2, 98, 78], [4, 49, 31], [2, 32, 14, 4, 33, 15], [4, 39, 13, 1, 40, 14],
+    [2, 121, 97], [2, 60, 38, 2, 61, 39], [4, 40, 18, 2, 41, 19], [4, 40, 14, 2, 41, 15],
+    [2, 146, 116], [3, 58, 36, 2, 59, 37], [4, 36, 16, 4, 37, 17], [4, 36, 12, 4, 37, 13],
+    [2, 86, 68, 2, 87, 69], [4, 69, 43, 1, 70, 44], [6, 43, 19, 2, 44, 20], [6, 43, 15, 2, 44, 16],
+    [4, 101, 81], [1, 80, 50, 4, 81, 51], [4, 50, 22, 4, 51, 23], [3, 36, 12, 8, 37, 13],
+    [2, 116, 92, 2, 117, 93], [6, 58, 36, 2, 59, 37], [4, 46, 20, 6, 47, 21], [7, 42, 14, 4, 43, 15],
+    [4, 133, 107], [8, 59, 37, 1, 60, 38], [8, 44, 20, 4, 45, 21], [12, 33, 11, 4, 34, 12],
+    [3, 145, 115, 1, 146, 116], [4, 64, 40, 5, 65, 41], [11, 36, 16, 5, 37, 17], [11, 36, 12, 5, 37, 13],
+    [5, 109, 87, 1, 110, 88], [5, 65, 41, 5, 66, 42], [5, 54, 24, 7, 55, 25], [11, 36, 12],
+    [5, 122, 98, 1, 123, 99], [7, 73, 45, 3, 74, 46], [15, 43, 19, 2, 44, 20], [3, 45, 15, 13, 46, 16],
+    [1, 135, 107, 5, 136, 108], [10, 74, 46, 1, 75, 47], [1, 50, 22, 15, 51, 23], [2, 42, 14, 17, 43, 15],
+    [5, 150, 120, 1, 151, 121], [9, 69, 43, 4, 70, 44], [17, 50, 22, 1, 51, 23], [2, 42, 14, 19, 43, 15],
+    [3, 141, 113, 4, 142, 114], [3, 70, 44, 11, 71, 45], [17, 47, 21, 4, 48, 22], [9, 39, 13, 16, 40, 14],
+    [3, 135, 107, 5, 136, 108], [3, 67, 41, 13, 68, 42], [15, 54, 24, 5, 55, 25], [15, 43, 15, 10, 44, 16],
+    [4, 144, 116, 4, 145, 117], [17, 68, 42], [17, 50, 22, 6, 51, 23], [19, 46, 16, 6, 47, 17],
+    [2, 139, 111, 7, 140, 112], [17, 74, 46], [7, 54, 24, 16, 55, 25], [34, 37, 13],
+    [4, 151, 121, 5, 152, 122], [4, 75, 47, 14, 76, 48], [11, 54, 24, 14, 55, 25], [16, 45, 15, 14, 46, 16],
+    [6, 147, 117, 4, 148, 118], [6, 73, 45, 14, 74, 46], [11, 54, 24, 16, 55, 25], [30, 46, 16, 2, 47, 17],
+    [8, 132, 106, 4, 133, 107], [8, 75, 47, 13, 76, 48], [7, 54, 24, 22, 55, 25], [22, 45, 15, 13, 46, 16],
+    [10, 142, 114, 2, 143, 115], [19, 74, 46, 4, 75, 47], [28, 50, 22, 6, 51, 23], [33, 46, 16, 4, 47, 17],
+    [8, 152, 122, 4, 153, 123], [22, 73, 45, 3, 74, 46], [8, 53, 23, 26, 54, 24], [12, 45, 15, 28, 46, 16],
+    [3, 147, 117, 10, 148, 118], [3, 73, 45, 23, 74, 46], [4, 54, 24, 31, 55, 25], [11, 45, 15, 31, 46, 16],
+    [7, 146, 116, 7, 147, 117], [21, 73, 45, 7, 74, 46], [1, 53, 23, 37, 54, 24], [19, 45, 15, 26, 46, 16],
+    [5, 145, 115, 10, 146, 116], [19, 75, 47, 10, 76, 48], [15, 54, 24, 25, 55, 25], [23, 45, 15, 25, 46, 16],
+    [13, 145, 115, 3, 146, 116], [2, 74, 46, 29, 75, 47], [42, 54, 24, 1, 55, 25], [23, 45, 15, 28, 46, 16],
+    [17, 145, 115], [10, 74, 46, 23, 75, 47], [10, 54, 24, 35, 55, 25], [19, 45, 15, 35, 46, 16],
+    [17, 145, 115, 1, 146, 116], [14, 74, 46, 21, 75, 47], [29, 54, 24, 19, 55, 25], [11, 45, 15, 46, 46, 16],
+    [13, 145, 115, 6, 146, 116], [14, 74, 46, 23, 75, 47], [44, 54, 24, 7, 55, 25], [59, 46, 16, 1, 47, 17],
+    [12, 151, 121, 7, 152, 122], [12, 75, 47, 26, 76, 48], [39, 54, 24, 14, 55, 25], [22, 45, 15, 41, 46, 16],
+    [6, 151, 121, 14, 152, 122], [6, 75, 47, 34, 76, 48], [46, 54, 24, 10, 55, 25], [2, 45, 15, 64, 46, 16],
+    [17, 152, 122, 4, 153, 123], [29, 74, 46, 14, 75, 47], [49, 54, 24, 10, 55, 25], [24, 45, 15, 46, 46, 16],
+    [4, 152, 122, 18, 153, 123], [13, 74, 46, 32, 75, 47], [48, 54, 24, 14, 55, 25], [42, 45, 15, 32, 46, 16],
+    [20, 147, 117, 4, 148, 118], [40, 75, 47, 7, 76, 48], [43, 54, 24, 22, 55, 25], [10, 45, 15, 67, 46, 16],
+    [19, 148, 118, 6, 149, 119], [18, 75, 47, 31, 76, 48], [34, 54, 24, 34, 55, 25], [20, 45, 15, 61, 46, 16]
+];
+QRRSBlock.getRSBlocks = function (typeNumber, errorCorrectLevel) {
+    var rsBlock = QRRSBlock.getRsBlockTable(typeNumber, errorCorrectLevel);
+    if (rsBlock === undefined) { throw new Error("bad rs block @ typeNumber:" + typeNumber + "/errorCorrectLevel:" + errorCorrectLevel); }
+    var length = rsBlock.length / 3;
+    var list = [];
+    for (var i = 0; i < length; i++) {
+        var count = rsBlock[i * 3 + 0];
+        var totalCount = rsBlock[i * 3 + 1];
+        var dataCount = rsBlock[i * 3 + 2];
+        for (var j = 0; j < count; j++) { list.push(new QRRSBlock(totalCount, dataCount)); }
+    }
+    return list;
+};
+QRRSBlock.getRsBlockTable = function (typeNumber, errorCorrectLevel) {
+    switch (errorCorrectLevel) {
+        case QRErrorCorrectLevel.L: return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+        case QRErrorCorrectLevel.M: return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+        case QRErrorCorrectLevel.Q: return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+        case QRErrorCorrectLevel.H: return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+        default: return undefined;
+    }
+};
+
+function QRCode(typeNumber, errorCorrectLevel) {
+    this.typeNumber = typeNumber;
+    this.errorCorrectLevel = errorCorrectLevel;
+    this.modules = null;
+    this.moduleCount = 0;
+    this.dataCache = null;
+    this.dataList = [];
+}
+QRCode.prototype = {
+    addData: function (data) {
+        var newData = new QR8bitByte(data);
+        this.dataList.push(newData);
+        this.dataCache = null;
+    },
+    isDark: function (row, col) {
+        if (row < 0 || this.moduleCount <= row || col < 0 || this.moduleCount <= col) { throw new Error(row + "," + col); }
+        return this.modules[row][col];
+    },
+    getModuleCount: function () { return this.moduleCount; },
+    make: function () {
+        if (this.typeNumber < 1) {
+            var typeNumber = 1;
+            for (typeNumber = 1; typeNumber < 40; typeNumber++) {
+                var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, this.errorCorrectLevel);
+                var buffer = new QRBitBuffer();
+                var totalDataCount = 0;
+                for (var i = 0; i < rsBlocks.length; i++) { totalDataCount += rsBlocks[i].dataCount; }
+                for (var x = 0; x < this.dataList.length; x++) {
+                    var data = this.dataList[x];
+                    buffer.put(data.mode, 4);
+                    buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber));
+                    data.write(buffer);
+                }
+                if (buffer.getLengthInBits() <= totalDataCount * 8) break;
+            }
+            this.typeNumber = typeNumber;
+        }
+        this.makeImpl(false, this.getBestMaskPattern());
+    },
+    makeImpl: function (test, maskPattern) {
+        this.moduleCount = this.typeNumber * 4 + 17;
+        this.modules = new Array(this.moduleCount);
+        for (var row = 0; row < this.moduleCount; row++) {
+            this.modules[row] = new Array(this.moduleCount);
+            for (var col = 0; col < this.moduleCount; col++) { this.modules[row][col] = null; }
+        }
+        this.setupPositionProbePattern(0, 0);
+        this.setupPositionProbePattern(this.moduleCount - 7, 0);
+        this.setupPositionProbePattern(0, this.moduleCount - 7);
+        this.setupPositionAdjustPattern();
+        this.setupTimingPattern();
+        this.setupTypeInfo(test, maskPattern);
+        if (this.typeNumber >= 7) { this.setupTypeNumber(test); }
+        if (this.dataCache === null) { this.dataCache = QRCode.createData(this.typeNumber, this.errorCorrectLevel, this.dataList); }
+        this.mapData(this.dataCache, maskPattern);
+    },
+    setupPositionProbePattern: function (row, col) {
+        for (var r = -1; r <= 7; r++) {
+            if (row + r <= -1 || this.moduleCount <= row + r) continue;
+            for (var c = -1; c <= 7; c++) {
+                if (col + c <= -1 || this.moduleCount <= col + c) continue;
+                if ((0 <= r && r <= 6 && (c === 0 || c === 6)) || (0 <= c && c <= 6 && (r === 0 || r === 6)) || (2 <= r && r <= 4 && 2 <= c && c <= 4)) {
+                    this.modules[row + r][col + c] = true;
+                } else { this.modules[row + r][col + c] = false; }
+            }
+        }
+    },
+    getBestMaskPattern: function () {
+        var minLostPoint = 0;
+        var pattern = 0;
+        for (var i = 0; i < 8; i++) {
+            this.makeImpl(true, i);
+            var lostPoint = QRUtil.getLostPoint(this);
+            if (i === 0 || minLostPoint > lostPoint) { minLostPoint = lostPoint; pattern = i; }
+        }
+        return pattern;
+    },
+    setupTimingPattern: function () {
+        for (var r = 8; r < this.moduleCount - 8; r++) {
+            if (this.modules[r][6] !== null) { continue; }
+            this.modules[r][6] = (r % 2 === 0);
+        }
+        for (var c = 8; c < this.moduleCount - 8; c++) {
+            if (this.modules[6][c] !== null) { continue; }
+            this.modules[6][c] = (c % 2 === 0);
+        }
+    },
+    setupPositionAdjustPattern: function () {
+        var pos = QRUtil.getPatternPosition(this.typeNumber);
+        for (var i = 0; i < pos.length; i++) {
+            for (var j = 0; j < pos.length; j++) {
+                var row = pos[i];
+                var col = pos[j];
+                if (this.modules[row][col] !== null) { continue; }
+                for (var r = -2; r <= 2; r++) {
+                    for (var c = -2; c <= 2; c++) {
+                        if (Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0)) {
+                            this.modules[row + r][col + c] = true;
+                        } else { this.modules[row + r][col + c] = false; }
+                    }
+                }
+            }
+        }
+    },
+    setupTypeNumber: function (test) {
+        var bits = QRUtil.getBCHTypeNumber(this.typeNumber);
+        var mod;
+        for (var i = 0; i < 18; i++) {
+            mod = (!test && ((bits >> i) & 1) === 1);
+            this.modules[Math.floor(i / 3)][i % 3 + this.moduleCount - 8 - 3] = mod;
+        }
+        for (var x = 0; x < 18; x++) {
+            mod = (!test && ((bits >> x) & 1) === 1);
+            this.modules[x % 3 + this.moduleCount - 8 - 3][Math.floor(x / 3)] = mod;
+        }
+    },
+    setupTypeInfo: function (test, maskPattern) {
+        var data = (this.errorCorrectLevel << 3) | maskPattern;
+        var bits = QRUtil.getBCHTypeInfo(data);
+        var mod;
+        for (var v = 0; v < 15; v++) {
+            mod = (!test && ((bits >> v) & 1) === 1);
+            if (v < 6) { this.modules[v][8] = mod; }
+            else if (v < 8) { this.modules[v + 1][8] = mod; }
+            else { this.modules[this.moduleCount - 15 + v][8] = mod; }
+        }
+        for (var h = 0; h < 15; h++) {
+            mod = (!test && ((bits >> h) & 1) === 1);
+            if (h < 8) { this.modules[8][this.moduleCount - h - 1] = mod; }
+            else if (h < 9) { this.modules[8][15 - h - 1 + 1] = mod; }
+            else { this.modules[8][15 - h - 1] = mod; }
+        }
+        this.modules[this.moduleCount - 8][8] = (!test);
+    },
+    mapData: function (data, maskPattern) {
+        var inc = -1;
+        var row = this.moduleCount - 1;
+        var bitIndex = 7;
+        var byteIndex = 0;
+        for (var col = this.moduleCount - 1; col > 0; col -= 2) {
+            if (col === 6) col--;
+            while (true) {
+                for (var c = 0; c < 2; c++) {
+                    if (this.modules[row][col - c] === null) {
+                        var dark = false;
+                        if (byteIndex < data.length) { dark = (((data[byteIndex] >>> bitIndex) & 1) === 1); }
+                        var mask = QRUtil.getMask(maskPattern, row, col - c);
+                        if (mask) { dark = !dark; }
+                        this.modules[row][col - c] = dark;
+                        bitIndex--;
+                        if (bitIndex === -1) { byteIndex++; bitIndex = 7; }
+                    }
+                }
+                row += inc;
+                if (row < 0 || this.moduleCount <= row) { row -= inc; inc = -inc; break; }
+            }
+        }
+    }
+};
+QRCode.PAD0 = 0xEC;
+QRCode.PAD1 = 0x11;
+QRCode.createData = function (typeNumber, errorCorrectLevel, dataList) {
+    var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectLevel);
+    var buffer = new QRBitBuffer();
+    for (var i = 0; i < dataList.length; i++) {
+        var data = dataList[i];
+        buffer.put(data.mode, 4);
+        buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber));
+        data.write(buffer);
+    }
+    var totalDataCount = 0;
+    for (var x = 0; x < rsBlocks.length; x++) { totalDataCount += rsBlocks[x].dataCount; }
+    if (buffer.getLengthInBits() > totalDataCount * 8) {
+        throw new Error("code length overflow. (" + buffer.getLengthInBits() + ">" + totalDataCount * 8 + ")");
+    }
+    if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) { buffer.put(0, 4); }
+    while (buffer.getLengthInBits() % 8 !== 0) { buffer.putBit(false); }
+    while (true) {
+        if (buffer.getLengthInBits() >= totalDataCount * 8) { break; }
+        buffer.put(QRCode.PAD0, 8);
+        if (buffer.getLengthInBits() >= totalDataCount * 8) { break; }
+        buffer.put(QRCode.PAD1, 8);
+    }
+    return QRCode.createBytes(buffer, rsBlocks);
+};
+QRCode.createBytes = function (buffer, rsBlocks) {
+    var offset = 0;
+    var maxDcCount = 0;
+    var maxEcCount = 0;
+    var dcdata = new Array(rsBlocks.length);
+    var ecdata = new Array(rsBlocks.length);
+    for (var r = 0; r < rsBlocks.length; r++) {
+        var dcCount = rsBlocks[r].dataCount;
+        var ecCount = rsBlocks[r].totalCount - dcCount;
+        maxDcCount = Math.max(maxDcCount, dcCount);
+        maxEcCount = Math.max(maxEcCount, ecCount);
+        dcdata[r] = new Array(dcCount);
+        for (var i = 0; i < dcdata[r].length; i++) { dcdata[r][i] = 0xff & buffer.buffer[i + offset]; }
+        offset += dcCount;
+        var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+        var rawPoly = new QRPolynomial(dcdata[r], rsPoly.getLength() - 1);
+        var modPoly = rawPoly.mod(rsPoly);
+        ecdata[r] = new Array(rsPoly.getLength() - 1);
+        for (var x = 0; x < ecdata[r].length; x++) {
+            var modIndex = x + modPoly.getLength() - ecdata[r].length;
+            ecdata[r][x] = (modIndex >= 0) ? modPoly.get(modIndex) : 0;
+        }
+    }
+    var totalCodeCount = 0;
+    for (var y = 0; y < rsBlocks.length; y++) { totalCodeCount += rsBlocks[y].totalCount; }
+    var data = new Array(totalCodeCount);
+    var index = 0;
+    for (var z = 0; z < maxDcCount; z++) {
+        for (var s = 0; s < rsBlocks.length; s++) {
+            if (z < dcdata[s].length) { data[index++] = dcdata[s][z]; }
+        }
+    }
+    for (var xx = 0; xx < maxEcCount; xx++) {
+        for (var t = 0; t < rsBlocks.length; t++) {
+            if (xx < ecdata[t].length) { data[index++] = ecdata[t][xx]; }
+        }
+    }
+    return data;
+};
+
+/* ---- convenience drawing helper, not part of the original library ---- */
+function drawToCanvas(canvas, text, opts) {
+    opts = opts || {};
+    var margin = opts.margin === undefined ? 4 : opts.margin;
+    var scale = opts.scale || 6;
+    var dark = opts.dark || "#15262b";
+    var light = opts.light || "#ffffff";
+    var qr = new QRCode(-1, QRErrorCorrectLevel.M);
+    qr.addData(text);
+    qr.make();
+    var count = qr.getModuleCount();
+    var size = (count + margin * 2) * scale;
+    canvas.width = size;
+    canvas.height = size;
+    var ctx = canvas.getContext("2d");
+    ctx.fillStyle = light;
+    ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = dark;
+    for (var row = 0; row < count; row++) {
+        for (var col = 0; col < count; col++) {
+            if (qr.isDark(row, col)) {
+                ctx.fillRect((col + margin) * scale, (row + margin) * scale, scale, scale);
+            }
+        }
+    }
+    return canvas;
+}
+
+global.QRCodeLib = {
+    QRCode: QRCode,
+    QRErrorCorrectLevel: QRErrorCorrectLevel,
+    drawToCanvas: drawToCanvas
+};
+
+})(window);
+</script>
+<script>
+/* ===================== Data layer ===================== */
+const STORE_KEY = "packingManifestData_v1";
+
+const DEFAULT_TASKS = [
+  {cat:"before", text:"Notify change of address (bank, Aadhaar, insurance)"},
+  {cat:"before", text:"Schedule electricity/water/gas disconnection at old place"},
+  {cat:"before", text:"Schedule electricity/water/gas connection at new place"},
+  {cat:"before", text:"Transfer or cancel broadband/DTH"},
+  {cat:"before", text:"Arrange movers / truck booking"},
+  {cat:"before", text:"Keep an essentials bag separate (medicines, chargers, documents)"},
+  {cat:"day", text:"Hand over old house keys"},
+  {cat:"day", text:"Final walk-through of old house"},
+  {cat:"day", text:"Count boxes loaded onto the truck"},
+  {cat:"day", text:"Collect new house keys"},
+  {cat:"after", text:"Count boxes unloaded — match against boxes loaded"},
+  {cat:"after", text:"Unpack essentials box first"},
+  {cat:"after", text:"Update address with employer / schools / subscriptions"},
+];
+
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+function loadDB(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){ return JSON.parse(raw); }
+  }catch(e){}
+  return null;
+}
+
+function freshMove(name, from, to, date, halt, ownerName){
+  return {
+    id: uid(), name: name||"Packing List", from: from||"", to: to||"", date: date||"", halt: halt||"",
+    status: "active", createdAt: Date.now(),
+    ownerName: ownerName||"", lastEntryAt: null, lastEditAt: null, importedAt: null, combinedFrom: null,
+    boxes: [],
+    tasks: DEFAULT_TASKS.map(t=>({id:uid(), cat:t.cat, text:t.text, done:false, custom:false}))
+  };
+}
+
+let db = loadDB();
+if(!db){
+  const m = freshMove("Packing List");
+  db = { theme:"light", activeMoveId: m.id, moves:[m] };
+}
+
+function migrateDB(){
+  if(!db.trash) db.trash = {boxes:[], moves:[]};
+  if(!Array.isArray(db.trash.boxes)) db.trash.boxes = [];
+  if(!Array.isArray(db.trash.moves)) db.trash.moves = [];
+  db.moves.forEach(m=>{
+    if(m.ownerName===undefined) m.ownerName = "";
+    if(m.lastEntryAt===undefined) m.lastEntryAt = null;
+    if(m.lastEditAt===undefined) m.lastEditAt = null;
+    if(m.importedAt===undefined) m.importedAt = null;
+    if(m.combinedFrom===undefined) m.combinedFrom = null;
+    (m.boxes||[]).forEach(b=>{
+      if(!b.kind) b.kind = "box";
+      if(!b.photos) b.photos = [];
+    });
+  });
+}
+migrateDB();
+
+function saveDB(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(db)); }catch(e){}
+}
+
+function fmtWhen(ts){
+  if(!ts) return "—";
+  const d = new Date(ts);
+  return d.toLocaleDateString() + " " + d.toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
+}
+function touchEdit(mv){ mv.lastEditAt = Date.now(); }
+function touchEntry(mv){ mv.lastEntryAt = Date.now(); touchEdit(mv); }
+
+function activeMove(){
+  return db.moves.find(m=>m.id===db.activeMoveId) || db.moves[0];
+}
+
+/* ===================== Theme ===================== */
+function applyTheme(){
+  document.documentElement.setAttribute("data-theme", db.theme);
+}
+applyTheme();
+
+document.getElementById("btnTheme").addEventListener("click", ()=>{
+  db.theme = db.theme==="dark" ? "light" : "dark";
+  applyTheme(); saveDB();
+});
+
+/* ===================== Generic confirm dialog ===================== */
+let confirmOnYes = null;
+function askConfirm(opts){
+  document.getElementById("cfTitle").textContent = opts.title || "Are you sure?";
+  document.getElementById("cfMsg").textContent = opts.msg || "";
+  const btn = document.getElementById("cfConfirmBtn");
+  btn.textContent = opts.confirmLabel || "Confirm";
+  btn.className = "btn btn-block " + (opts.danger===false ? "btn-accent" : "btn-danger");
+  const typeInput = document.getElementById("cfTypeInput");
+  if(opts.typeWord){
+    typeInput.style.display = "block";
+    typeInput.value = "";
+    typeInput.placeholder = "Type " + opts.typeWord + " to confirm";
+  } else {
+    typeInput.style.display = "none";
+  }
+  const extraRow = document.getElementById("cfExtraRow");
+  extraRow.innerHTML = "";
+  extraRow.style.display = (opts.extraButtons && opts.extraButtons.length) ? "flex" : "none";
+  (opts.extraButtons||[]).forEach(eb=>{
+    const b = document.createElement("button");
+    b.className = "btn " + (eb.cls||"btn-soft") + " grow";
+    b.textContent = eb.label;
+    b.addEventListener("click", ()=>{ closeSheet("sheetConfirm"); eb.onClick(); });
+    extraRow.appendChild(b);
+  });
+  confirmOnYes = ()=>{
+    if(opts.typeWord && typeInput.value.trim().toUpperCase() !== opts.typeWord.toUpperCase()){
+      showToast('Type "'+opts.typeWord+'" exactly to confirm');
+      return;
+    }
+    closeSheet("sheetConfirm");
+    opts.onConfirm();
+  };
+  openSheet("sheetConfirm");
+}
+document.getElementById("cfConfirmBtn").addEventListener("click", ()=>{ if(confirmOnYes) confirmOnYes(); });
+document.getElementById("cfCancelBtn").addEventListener("click", ()=>closeSheet("sheetConfirm"));
+
+/* ===================== Toast ===================== */
+let toastTimer=null;
+function showToast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove("show"), 1600);
+}
+
+/* ===================== Tabs ===================== */
+const tabBtns = document.querySelectorAll("nav.tabbar button");
+tabBtns.forEach(b=>{
+  b.addEventListener("click", ()=>go(b.dataset.tab));
+});
+function go(tab){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.getElementById("page-"+tab).classList.add("active");
+  tabBtns.forEach(b=>b.classList.toggle("active", b.dataset.tab===tab));
+  renderAll();
+}
+
+/* ===================== Sheets ===================== */
+function openSheet(id){ document.getElementById(id).classList.add("show"); }
+function closeSheet(id){ document.getElementById(id).classList.remove("show"); }
+
+/* ===================== Header ===================== */
+function routeText(from, to){
+  const f = (from||"").trim(), t = (to||"").trim();
+  if(f && t) return f + " → " + t;
+  if(f) return f;
+  if(t) return t;
+  return "";
+}
+function renderHeader(){
+  const mv = activeMove();
+  document.getElementById("moveTitle").textContent = mv.name;
+  const parts = [];
+  const rt = routeText(mv.from, mv.to);
+  if(rt) parts.push(mv.halt ? (rt.replace(" → ", " → "+mv.halt+" → ")) : rt);
+  else if(mv.halt) parts.push("Halt: " + mv.halt);
+  parts.push(mv.boxes.length + " box" + (mv.boxes.length===1?"":"es"));
+  document.getElementById("moveSub").textContent = parts.join(" · ");
+}
+
+/* ===================== QR helper ===================== */
+function qrSafe(s){
+  // The embedded QR encoder only supports single-byte (Latin-1) text —
+  // any character outside 0x00-0xFF (Hindi script, emoji, curly quotes…)
+  // would otherwise silently corrupt the scanned result. Swap those out
+  // for a plain "?" so the rest of the code still decodes correctly.
+  return String(s==null?"":s).replace(/[Ā-￿]/g, "?");
+}
+function qrTextForBox(mv, box){
+  const lines = [
+    "PACKING MANIFEST",
+    (box.kind==="item" ? "Item #" : "Box #") + qrSafe(box.number),
+  ];
+  const rt = routeText(box.from, box.to);
+  if(rt) lines.push(qrSafe(rt.replace(" → "," -> ")));
+  lines.push("Move: " + qrSafe(mv.name));
+  if(box.contents) lines.push("Contents: " + qrSafe(box.contents.replace(/\n+/g," · ")));
+  if(box.fragile) lines.push(box.fragileSticker ? "FRAGILE (sticker on)" : "FRAGILE - NO STICKER YET");
+  if(box.essential) lines.push("ESSENTIALS BOX");
+  if(box.haltStop) lines.push(box.haltDone ? "Repacked at halt" : "OPEN AT HALT: " + qrSafe(box.haltNotes||""));
+  return lines.join("\n");
+}
+function drawBoxQr(canvas, mv, box){
+  const dark = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim() || "#15262b";
+  QRCodeLib.drawToCanvas(canvas, qrTextForBox(mv, box), {scale:5, margin:3, dark:"#1a1208", light:"#ffffff"});
+}
+
+/* ===================== Boxes: numeric-aware sort ===================== */
+function boxSortKey(b){
+  const m = String(b.number).match(/^(\d+)/);
+  return m ? parseInt(m[1],10) : 999999;
+}
+function sortedBoxes(mv){
+  return [...mv.boxes].sort((a,b)=>{
+    const ka=boxSortKey(a), kb=boxSortKey(b);
+    if(ka!==kb) return ka-kb;
+    return String(a.number).localeCompare(String(b.number));
+  });
+}
+
+/* ===================== Boxes tab ===================== */
+let boxFilter = "all";
+let boxSearchText = "";
+
+document.getElementById("boxSearch").addEventListener("input", (e)=>{
+  boxSearchText = e.target.value.toLowerCase();
+  renderBoxes();
+});
+document.querySelectorAll("#boxFilterSeg button").forEach(b=>{
+  b.addEventListener("click", ()=>{
+    boxFilter = b.dataset.f;
+    document.querySelectorAll("#boxFilterSeg button").forEach(x=>x.classList.toggle("active", x===b));
+    renderBoxes();
+  });
+});
+
+function resetBoxSearchAndFilter(){
+  boxFilter = "all";
+  boxSearchText = "";
+  const si = document.getElementById("boxSearch");
+  if(si) si.value = "";
+  document.querySelectorAll("#boxFilterSeg button").forEach(x=>x.classList.toggle("active", x.dataset.f==="all"));
+}
+
+function matchesFilter(b){
+  if(boxFilter==="essential" && !b.essential) return false;
+  if(boxFilter==="unpacked" && b.packed) return false;
+  if(boxFilter==="halt" && !b.haltStop) return false;
+  if(boxFilter==="nosticker" && !(b.fragile && !b.fragileSticker)) return false;
+  return true;
+}
+function matchesSearch(b){
+  if(!boxSearchText) return true;
+  const hay = [b.number, b.from, b.to, b.contents, b.haltNotes].join(" ").toLowerCase();
+  return hay.includes(boxSearchText);
+}
+
+function renderBoxes(){
+  const mv = activeMove();
+  const list = sortedBoxes(mv).filter(b=>matchesFilter(b) && matchesSearch(b));
+  const host = document.getElementById("boxList");
+  host.innerHTML = "";
+  document.getElementById("boxEmpty").style.display = mv.boxes.length===0 ? "flex" : "none";
+  document.getElementById("boxNoMatch").style.display = (mv.boxes.length>0 && list.length===0) ? "flex" : "none";
+
+  // fragile-without-sticker alert banner
+  const needSticker = mv.boxes.filter(b=>b.fragile && !b.fragileSticker).length;
+  const alertEl = document.getElementById("stickerAlert");
+  if(needSticker>0){
+    alertEl.style.display = "flex";
+    alertEl.textContent = "⚠️ " + needSticker + " fragile box" + (needSticker===1?"":"es") + " still " + (needSticker===1?"needs":"need") + " a sticker attached";
+  } else {
+    alertEl.style.display = "none";
+  }
+
+  list.forEach(b=>{
+    const row = document.createElement("div");
+    row.className = "boxrow";
+    const rt = routeText(b.from, b.to);
+    row.innerHTML = `
+      <div class="top">
+        <div class="boxnum">#${escapeHtml(b.number)}</div>
+        ${rt? `<div class="boxroute">${escapeHtml(rt)}</div>` : ""}
+      </div>
+      ${b.contents? `<div class="boxcontents">${escapeHtml(b.contents.replace(/\n+/g," · "))}</div>` : ""}
+      <div class="boxchips">
+        ${b.kind==="item"? `<span class="chip on-item">🚲 Item</span>`:""}
+        ${b.photos && b.photos.length? `<span class="chip">📷 ${b.photos.length}</span>`:""}
+        ${b.fragile? `<span class="chip on-frag">⚠️ Fragile</span>`:""}
+        ${b.fragile && !b.fragileSticker? `<span class="chip on-nosticker">🏷️ No sticker</span>`:""}
+        ${b.essential? `<span class="chip on-ess">⭐ Essentials</span>`:""}
+        ${b.haltStop? `<span class="chip ${b.haltDone?'on-haltdone':'on-halt'}">${b.haltDone? '↺ Repacked at halt':'⏸ Open at halt'}</span>`:""}
+        <span class="chip ${b.packed?'on-pack':''}">${b.packed?'📦 Packed':'Not packed'}</span>
+        <span class="chip ${b.arrived?'on-pack':''}">${b.arrived?'✅ Arrived':'Not arrived'}</span>
+      </div>
+    `;
+    row.addEventListener("click", ()=>openBoxDetail(b.id));
+    host.appendChild(row);
+  });
+
+  // progress
+  const total = mv.boxes.length;
+  const packed = mv.boxes.filter(b=>b.packed).length;
+  const arrived = mv.boxes.filter(b=>b.arrived).length;
+  document.getElementById("packProgLabel").textContent = packed+" of "+total+" packed";
+  document.getElementById("arrProgLabel").textContent = arrived+" of "+total+" arrived";
+  document.getElementById("packProgBar").style.width = (total? (packed/total*100):0)+"%";
+}
+
+function escapeHtml(s){
+  return String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+/* room suggestions */
+function refreshRoomList(){
+  const mv = activeMove();
+  const rooms = new Set();
+  mv.boxes.forEach(b=>{ if(b.from) rooms.add(b.from); if(b.to) rooms.add(b.to); });
+  const dl = document.getElementById("roomList");
+  dl.innerHTML = [...rooms].map(r=>`<option value="${escapeHtml(r)}">`).join("");
+}
+
+/* ===================== Add/Edit box sheet ===================== */
+let editingBoxId = null;
+let currentKind = "box";
+let editingPhotos = [];
+
+document.getElementById("fabAdd").addEventListener("click", ()=>{
+  const activeTab = document.querySelector("nav.tabbar button.active").dataset.tab;
+  if(activeTab==="tasks"){ openTaskSheet(); return; }
+  openBoxSheet(null);
+});
+
+document.querySelectorAll("#kindSeg .segbtn").forEach(b=>{
+  b.addEventListener("click", ()=>{
+    currentKind = b.dataset.k;
+    document.querySelectorAll("#kindSeg .segbtn").forEach(x=>x.classList.toggle("active", x===b));
+    syncKindLabels();
+  });
+});
+function syncKindLabels(){
+  const isItem = currentKind === "item";
+  document.getElementById("bxNumberLabel").textContent = isItem ? "Item number / tag" : "Box number / label";
+  document.getElementById("bxNumber").placeholder = isItem ? "e.g. ITEM-1 or Cycle" : "e.g. 12 or K-3";
+  document.getElementById("bxContentsLabel").textContent = isItem ? "Description" : "Contents";
+  document.getElementById("bxContents").placeholder = isItem ? "e.g. Hero cycle, red, helmet strapped to frame" : "Plates, pots, pans, spice jars…";
+  if(!editingBoxId){
+    document.getElementById("boxSheetTitle").textContent = isItem ? "Add standalone item" : "Add box";
+  }
+}
+
+function renderPhotoGrid(){
+  const grid = document.getElementById("bxPhotoGrid");
+  grid.innerHTML = "";
+  editingPhotos.forEach((p, idx)=>{
+    const cell = document.createElement("div");
+    cell.className = "photothumb";
+    cell.innerHTML = `<img src="${p.dataUrl}" alt="photo"><button class="rmPhoto" type="button">✕</button><input type="text" value="${escapeHtml(p.caption||"")}" placeholder="Caption / note">`;
+    cell.querySelector(".rmPhoto").addEventListener("click", ()=>{ editingPhotos.splice(idx,1); renderPhotoGrid(); });
+    cell.querySelector("input").addEventListener("input", (e)=>{ p.caption = e.target.value; });
+    grid.appendChild(cell);
+  });
+}
+function compressImage(file){
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      const img = new Image();
+      img.onload = ()=>{
+        const MAX = 1280;
+        let w = img.width, h = img.height;
+        if(w > MAX || h > MAX){
+          if(w > h){ h = Math.round(h*MAX/w); w = MAX; } else { w = Math.round(w*MAX/h); h = MAX; }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/jpeg", 0.72));
+      };
+      img.onerror = ()=>reject(new Error("bad image"));
+      img.src = reader.result;
+    };
+    reader.onerror = ()=>reject(new Error("read error"));
+    reader.readAsDataURL(file);
+  });
+}
+document.getElementById("bxPhotoInput").addEventListener("change", async (e)=>{
+  const files = Array.from(e.target.files || []);
+  for(const f of files){
+    try{
+      const dataUrl = await compressImage(f);
+      editingPhotos.push({id:uid(), dataUrl, caption:""});
+    }catch(err){ showToast("Could not read that image"); }
+  }
+  renderPhotoGrid();
+  e.target.value = "";
+});
+
+function syncStickerRow(){
+  document.getElementById("stickerRow").style.display = document.getElementById("bxFragile").checked ? "flex" : "none";
+}
+function syncHaltRows(){
+  const on = document.getElementById("bxHalt").checked;
+  document.getElementById("haltNotesRow").style.display = on ? "block" : "none";
+  document.getElementById("haltDoneRow").style.display = on ? "flex" : "none";
+}
+document.getElementById("bxFragile").addEventListener("change", syncStickerRow);
+document.getElementById("bxHalt").addEventListener("change", syncHaltRows);
+
+function openBoxSheet(boxId){
+  editingBoxId = boxId;
+  refreshRoomList();
+  const mv = activeMove();
+  const b = boxId ? mv.boxes.find(x=>x.id===boxId) : null;
+  currentKind = b ? (b.kind||"box") : "box";
+  document.querySelectorAll("#kindSeg .segbtn").forEach(x=>x.classList.toggle("active", x.dataset.k===currentKind));
+  editingPhotos = b ? (b.photos||[]).map(p=>Object.assign({}, p)) : [];
+  renderPhotoGrid();
+  syncKindLabels();
+  document.getElementById("boxSheetTitle").textContent = b ? ((b.kind==="item"?"Edit item #":"Edit box #")+b.number) : (currentKind==="item" ? "Add standalone item" : "Add box");
+  document.getElementById("bxNumber").value = b ? b.number : nextBoxNumber(mv);
+  document.getElementById("bxFrom").value = b ? b.from : "";
+  document.getElementById("bxTo").value = b ? b.to : "";
+  document.getElementById("bxContents").value = b ? b.contents : "";
+  document.getElementById("bxFragile").checked = b ? !!b.fragile : false;
+  document.getElementById("bxSticker").checked = b ? !!b.fragileSticker : false;
+  document.getElementById("bxEssential").checked = b ? !!b.essential : false;
+  document.getElementById("bxPacked").checked = b ? !!b.packed : false;
+  document.getElementById("bxHalt").checked = b ? !!b.haltStop : false;
+  document.getElementById("bxHaltNotes").value = b ? (b.haltNotes||"") : "";
+  document.getElementById("bxHaltDone").checked = b ? !!b.haltDone : false;
+  document.getElementById("bxArrived").checked = b ? !!b.arrived : false;
+  document.getElementById("btnDeleteBox").style.display = b ? "flex" : "none";
+  syncStickerRow();
+  syncHaltRows();
+  openSheet("sheetBox");
+}
+function nextBoxNumber(mv){
+  let max = 0;
+  mv.boxes.forEach(b=>{ const m=String(b.number).match(/^(\d+)$/); if(m) max=Math.max(max, parseInt(m[1],10)); });
+  return String(max+1);
+}
+
+document.getElementById("btnCancelBox").addEventListener("click", ()=>closeSheet("sheetBox"));
+
+document.getElementById("btnSaveBox").addEventListener("click", ()=>{
+  const number = document.getElementById("bxNumber").value.trim();
+  if(!number){ showToast("Enter a box number"); return; }
+  const mv = activeMove();
+  const data = {
+    number,
+    kind: currentKind,
+    photos: editingPhotos.map(p=>Object.assign({}, p)),
+    from: document.getElementById("bxFrom").value.trim(),
+    to: document.getElementById("bxTo").value.trim(),
+    contents: document.getElementById("bxContents").value.trim(),
+    fragile: document.getElementById("bxFragile").checked,
+    fragileSticker: document.getElementById("bxFragile").checked ? document.getElementById("bxSticker").checked : false,
+    essential: document.getElementById("bxEssential").checked,
+    packed: document.getElementById("bxPacked").checked,
+    haltStop: document.getElementById("bxHalt").checked,
+    haltNotes: document.getElementById("bxHalt").checked ? document.getElementById("bxHaltNotes").value.trim() : "",
+    haltDone: document.getElementById("bxHalt").checked ? document.getElementById("bxHaltDone").checked : false,
+    arrived: document.getElementById("bxArrived").checked,
+  };
+  if(editingBoxId){
+    const b = mv.boxes.find(x=>x.id===editingBoxId);
+    Object.assign(b, data);
+    touchEdit(mv);
+    showToast((currentKind==="item"?"Item":"Box")+" updated");
+  } else {
+    mv.boxes.push(Object.assign({id:uid()}, data));
+    touchEntry(mv);
+    showToast((currentKind==="item"?"Item":"Box")+" added");
+  }
+  saveDB();
+  closeSheet("sheetBox");
+  renderAll();
+});
+
+document.getElementById("btnDeleteBox").addEventListener("click", ()=>{
+  const mv = activeMove();
+  const b = mv.boxes.find(x=>x.id===editingBoxId);
+  if(!b) return;
+  askConfirm({
+    title: "Delete this " + (b.kind==="item"?"item":"box") + "?",
+    msg: "#"+b.number+" will be moved to Trash. You can restore it from there, or it will be gone for good once you empty the trash.",
+    confirmLabel: "Delete",
+    onConfirm: ()=>{
+      mv.boxes = mv.boxes.filter(x=>x.id!==editingBoxId);
+      db.trash.boxes.push({ box: b, moveId: mv.id, moveName: mv.name, deletedAt: Date.now() });
+      touchEdit(mv);
+      saveDB();
+      closeSheet("sheetBox");
+      renderAll();
+      showToast("Moved to trash");
+    }
+  });
+});
+
+/* ===================== Box detail sheet ===================== */
+let detailBoxId = null;
+function openBoxDetail(boxId){
+  detailBoxId = boxId;
+  const mv = activeMove();
+  const b = mv.boxes.find(x=>x.id===boxId);
+  document.getElementById("detailTitle").textContent = (b.kind==="item"?"Item #":"Box #")+b.number;
+  const meta = document.getElementById("detailMeta");
+  const rt = routeText(b.from, b.to);
+  const photoGrid = document.getElementById("detailPhotoGrid");
+  photoGrid.innerHTML = (b.photos||[]).map(p=>`<figure><img src="${p.dataUrl}" alt="photo"><figcaption>${escapeHtml(p.caption||"")}</figcaption></figure>`).join("");
+  meta.innerHTML = `
+    <div class="card" style="margin-bottom:8px;">
+      ${rt? `<div style="font-size:13px;margin-bottom:6px;"><b>${escapeHtml(rt)}</b></div>` : ""}
+      ${b.contents? `<div style="font-size:13px;color:var(--sub);white-space:pre-wrap;">${escapeHtml(b.contents)}</div>`:`<div style="font-size:13px;color:var(--sub);">No contents listed</div>`}
+      ${b.haltStop? `<div style="font-size:12.5px;color:var(--star);margin-top:9px;">⏸ ${b.haltDone?'Repacked at halt':'Open at the interim halt'}${b.haltNotes? ' — '+escapeHtml(b.haltNotes):''}</div>`:""}
+      <div class="boxchips" style="margin-top:9px;">
+        ${b.kind==="item"? `<span class="chip on-item">🚲 Standalone item</span>`:""}
+        ${b.fragile? `<span class="chip on-frag">⚠️ Fragile</span>`:""}
+        ${b.fragile && !b.fragileSticker? `<span class="chip on-nosticker">🏷️ No sticker</span>`:""}
+        ${b.essential? `<span class="chip on-ess">⭐ Essentials</span>`:""}
+        ${b.haltStop? `<span class="chip ${b.haltDone?'on-haltdone':'on-halt'}">${b.haltDone? '↺ Repacked at halt':'⏸ Open at halt'}</span>`:""}
+        <span class="chip ${b.packed?'on-pack':''}">${b.packed?'📦 Packed':'Not packed'}</span>
+        <span class="chip ${b.arrived?'on-pack':''}">${b.arrived?'✅ Arrived':'Not arrived'}</span>
+      </div>
+    </div>
+  `;
+  openSheet("sheetBoxDetail");
+  // draw after sheet is visible so canvas has layout size
+  requestAnimationFrame(()=>{
+    const canvas = document.getElementById("detailQrCanvas");
+    drawBoxQr(canvas, mv, b);
+  });
+}
+document.getElementById("btnCloseDetail").addEventListener("click", ()=>closeSheet("sheetBoxDetail"));
+document.getElementById("btnEditFromDetail").addEventListener("click", ()=>{
+  closeSheet("sheetBoxDetail");
+  openBoxSheet(detailBoxId);
+});
+
+/* ===================== Tasks tab ===================== */
+const CAT_LABEL = {before:"Before moving day", day:"Moving day", after:"After moving in"};
+
+function renderTasks(){
+  const mv = activeMove();
+  const host = document.getElementById("taskList");
+  host.innerHTML = "";
+  ["before","day","after"].forEach(cat=>{
+    const items = mv.tasks.filter(t=>t.cat===cat);
+    if(items.length===0) return;
+    const head = document.createElement("div");
+    head.className = "cat-head";
+    head.textContent = CAT_LABEL[cat];
+    host.appendChild(head);
+    items.forEach(t=>{
+      const row = document.createElement("div");
+      row.className = "checkrow";
+      row.innerHTML = `
+        <div class="ck ${t.done?'done':''}">${t.done?'✓':''}</div>
+        <div class="txt ${t.done?'done':''}">${escapeHtml(t.text)}</div>
+        <button class="del">✕</button>
+      `;
+      row.querySelector(".ck").addEventListener("click", ()=>{
+        t.done = !t.done; saveDB(); renderTasks();
+      });
+      row.querySelector(".del").addEventListener("click", (e)=>{
+        e.stopPropagation();
+        mv.tasks = mv.tasks.filter(x=>x.id!==t.id);
+        saveDB(); renderTasks();
+      });
+      host.appendChild(row);
+    });
+  });
+  const done = mv.tasks.filter(t=>t.done).length;
+  document.getElementById("taskDoneCount").textContent = done;
+  document.getElementById("taskLeftCount").textContent = mv.tasks.length-done;
+}
+
+function openTaskSheet(){
+  document.getElementById("tkText").value = "";
+  document.getElementById("tkCat").value = "before";
+  openSheet("sheetTask");
+}
+document.getElementById("btnAddTask").addEventListener("click", openTaskSheet);
+document.getElementById("btnCancelTask").addEventListener("click", ()=>closeSheet("sheetTask"));
+document.getElementById("btnSaveTask").addEventListener("click", ()=>{
+  const text = document.getElementById("tkText").value.trim();
+  if(!text){ showToast("Enter a task"); return; }
+  const mv = activeMove();
+  mv.tasks.push({id:uid(), cat:document.getElementById("tkCat").value, text, done:false, custom:true});
+  saveDB();
+  closeSheet("sheetTask");
+  renderTasks();
+  showToast("Task added");
+});
+
+/* ===================== Labels tab ===================== */
+function renderLabels(){
+  const mv = activeMove();
+  const host = document.getElementById("labelList");
+  host.innerHTML = "";
+  document.getElementById("labelEmpty").style.display = mv.boxes.length===0 ? "flex" : "none";
+  sortedBoxes(mv).forEach(b=>{
+    const card = document.createElement("div");
+    card.className = "labelcard";
+    const flags = [];
+    if(b.kind==="item") flags.push("ITEM");
+    if(b.fragile) flags.push("FRAGILE");
+    if(b.essential) flags.push("ESSENTIALS");
+    if(b.haltStop) flags.push("OPEN AT HALT");
+    const rt = routeText(b.from, b.to);
+    card.innerHTML = `
+      <canvas></canvas>
+      <div class="ltxt">
+        <div class="lnum">#${escapeHtml(b.number)}</div>
+        ${rt? `<div class="lroute">${escapeHtml(rt)}</div>` : ""}
+        ${flags.length? `<div class="lflags">${flags.join(" · ")}</div>`:""}
+        ${b.fragile? `<button class="btn ${b.fragileSticker?'btn-soft':'btn-danger'} stickerToggleBtn" data-id="${b.id}" style="margin-top:7px;padding:5px 10px;font-size:11.5px;">${b.fragileSticker? '✅ Sticker applied':'🏷️ Mark sticker applied'}</button>` : ""}
+      </div>
+    `;
+    host.appendChild(card);
+    const canvas = card.querySelector("canvas");
+    QRCodeLib.drawToCanvas(canvas, qrTextForBox(mv, b), {scale:5, margin:2, dark:"#1a1208", light:"#ffffff"});
+    const stickerBtn = card.querySelector(".stickerToggleBtn");
+    if(stickerBtn){
+      stickerBtn.addEventListener("click", ()=>{
+        b.fragileSticker = !b.fragileSticker;
+        saveDB();
+        renderLabels();
+        renderBoxes();
+        showToast(b.fragileSticker ? "Sticker marked as applied" : "Sticker marked as not applied");
+      });
+    }
+  });
+}
+
+document.getElementById("btnPrintLabels").addEventListener("click", ()=>{
+  const mv = activeMove();
+  if(mv.boxes.length===0){ showToast("Add some boxes first"); return; }
+  const area = document.getElementById("printArea");
+  area.innerHTML = '<div class="labelgrid" id="printLabelGrid"></div>';
+  const grid = document.getElementById("printLabelGrid");
+  sortedBoxes(mv).forEach(b=>{
+    const cell = document.createElement("div");
+    cell.style.cssText = "border:1px solid #999;border-radius:8px;padding:10px;display:flex;gap:8px;align-items:center;margin-bottom:10px;";
+    const flags = [];
+    if(b.kind==="item") flags.push("ITEM");
+    if(b.fragile) flags.push(b.fragileSticker ? "FRAGILE" : "FRAGILE - NO STICKER YET");
+    if(b.essential) flags.push("ESSENTIALS");
+    if(b.haltStop) flags.push("OPEN AT HALT");
+    const rt = routeText(b.from, b.to);
+    cell.innerHTML = `
+      <canvas style="width:80px;height:80px;flex-shrink:0;"></canvas>
+      <div>
+        <div style="font-size:19px;font-weight:800;">#${escapeHtml(b.number)}</div>
+        ${rt? `<div style="font-size:11px;color:#444;">${escapeHtml(rt)}</div>` : ""}
+        ${flags.length? `<div style="font-size:10px;color:#a33;font-weight:700;">${flags.join(" · ")}</div>`:""}
+      </div>
+    `;
+    grid.appendChild(cell);
+    QRCodeLib.drawToCanvas(cell.querySelector("canvas"), qrTextForBox(mv, b), {scale:4, margin:2, dark:"#000000", light:"#ffffff"});
+  });
+  setTimeout(()=>window.print(), 80);
+});
+
+/* ===================== Manifest tab ===================== */
+function renderManifest(){
+  const mv = activeMove();
+  document.getElementById("mBoxCount").textContent = mv.boxes.length;
+  const rooms = new Set();
+  mv.boxes.forEach(b=>{ if(b.from) rooms.add(b.from); if(b.to) rooms.add(b.to); });
+  document.getElementById("mRoomCount").textContent = rooms.size;
+
+  const host = document.getElementById("manifestList");
+  host.innerHTML = "";
+  if(mv.boxes.length===0){
+    host.innerHTML = `<div class="empty"><div class="big">📋</div>No boxes in this move yet.</div>`;
+    return;
+  }
+  const table = document.createElement("div");
+  sortedBoxes(mv).forEach(b=>{
+    const row = document.createElement("div");
+    row.className = "boxrow";
+    row.style.cursor = "default";
+    const rt = routeText(b.from, b.to);
+    row.innerHTML = `
+      <div class="top">
+        <div class="boxnum">#${escapeHtml(b.number)}</div>
+        ${rt? `<div class="boxroute">${escapeHtml(rt)}</div>` : ""}
+      </div>
+      ${b.contents? `<div class="boxcontents" style="white-space:normal;">${escapeHtml(b.contents.replace(/\n+/g,", "))}</div>`:""}
+      <div class="boxchips">
+        ${b.kind==="item"? `<span class="chip on-item">🚲 Item</span>`:""}
+        ${b.fragile? `<span class="chip on-frag">⚠️ Fragile</span>`:""}
+        ${b.fragile && !b.fragileSticker? `<span class="chip on-nosticker">🏷️ No sticker</span>`:""}
+        ${b.essential? `<span class="chip on-ess">⭐ Essentials</span>`:""}
+        ${b.haltStop? `<span class="chip ${b.haltDone?'on-haltdone':'on-halt'}">${b.haltDone? '↺ Repacked at halt':'⏸ Open at halt'}</span>`:""}
+        <span class="chip ${b.packed?'on-pack':''}">${b.packed?'📦 Packed':'Not packed'}</span>
+        <span class="chip ${b.arrived?'on-pack':''}">${b.arrived?'✅ Arrived':'Not arrived'}</span>
+      </div>
+    `;
+    table.appendChild(row);
+  });
+  host.appendChild(table);
+}
+
+function manifestAsText(){
+  const mv = activeMove();
+  const headRoute = routeText(mv.from, mv.to);
+  const lines = [`PACKING MANIFEST — ${mv.name}`];
+  if(headRoute) lines.push(mv.halt ? headRoute.replace(" → ", " → "+mv.halt+" → ") : headRoute);
+  else if(mv.halt) lines.push("Halt: "+mv.halt);
+  lines.push("");
+  sortedBoxes(mv).forEach(b=>{
+    const flags = [];
+    if(b.fragile) flags.push(b.fragileSticker ? "FRAGILE" : "FRAGILE - NO STICKER YET");
+    if(b.essential) flags.push("ESSENTIALS");
+    if(b.haltStop) flags.push(b.haltDone ? "REPACKED AT HALT" : "OPEN AT HALT");
+    const rt = routeText(b.from, b.to);
+    lines.push(`${b.kind==="item"?"Item":"Box"} #${b.number}${rt? ": "+rt : ""}${flags.length? "  ["+flags.join(", ")+"]":""}`);
+    if(b.contents) lines.push(`   ${b.contents.replace(/\n+/g,", ")}`);
+    if(b.haltStop && b.haltNotes) lines.push(`   At halt, take out: ${b.haltNotes}`);
+  });
+  return lines.join("\n");
+}
+
+document.getElementById("btnCopyManifest").addEventListener("click", async ()=>{
+  const text = manifestAsText();
+  try{
+    await navigator.clipboard.writeText(text);
+    showToast("Manifest copied");
+  }catch(e){
+    const ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); showToast("Manifest copied"); }catch(e2){ showToast("Could not copy"); }
+    ta.remove();
+  }
+});
+
+document.getElementById("btnPrintManifest").addEventListener("click", ()=>{
+  const mv = activeMove();
+  const area = document.getElementById("printArea");
+  const rows = sortedBoxes(mv).map(b=>{
+    const flags = [];
+    if(b.fragile) flags.push(b.fragileSticker ? "FRAGILE" : "FRAGILE - NO STICKER YET");
+    if(b.essential) flags.push("ESSENTIALS");
+    if(b.haltStop) flags.push(b.haltDone ? "REPACKED AT HALT" : "OPEN AT HALT");
+    const rt = routeText(b.from, b.to);
+    return `<tr>
+      <td style="padding:5px;border:1px solid #ccc;">#${escapeHtml(b.number)}</td>
+      <td style="padding:5px;border:1px solid #ccc;">${escapeHtml(rt)}</td>
+      <td style="padding:5px;border:1px solid #ccc;">${escapeHtml((b.contents||"").replace(/\n+/g,", "))}</td>
+      <td style="padding:5px;border:1px solid #ccc;">${flags.join(", ")}</td>
+    </tr>`;
+  }).join("");
+  const headRoute = routeText(mv.from, mv.to);
+  area.innerHTML = `
+    <h2>${escapeHtml(mv.name)}</h2>
+    <div>${escapeHtml(headRoute)}${mv.halt? ` (halt: ${escapeHtml(mv.halt)})`:""}</div>
+    <table style="width:100%;border-collapse:collapse;margin-top:10px;font-size:12px;">
+      <tr><th style="padding:5px;border:1px solid #ccc;text-align:left;">Box</th><th style="padding:5px;border:1px solid #ccc;text-align:left;">Route</th><th style="padding:5px;border:1px solid #ccc;text-align:left;">Contents</th><th style="padding:5px;border:1px solid #ccc;text-align:left;">Flags</th></tr>
+      ${rows}
+    </table>
+  `;
+  setTimeout(()=>window.print(), 80);
+});
+
+/* ===================== Moves sheet ===================== */
+document.getElementById("btnMoves").addEventListener("click", ()=>{
+  renderMovesSheet();
+  openSheet("sheetMoves");
+});
+document.getElementById("btnCloseMoves").addEventListener("click", ()=>closeSheet("sheetMoves"));
+
+function renderMovesSheet(){
+  const host = document.getElementById("moveListUI");
+  host.innerHTML = "";
+  db.moves.slice().sort((a,b)=>b.createdAt-a.createdAt).forEach(m=>{
+    const card = document.createElement("div");
+    card.className = "movecard" + (m.id===db.activeMoveId ? " isactive":"");
+    const mrt = routeText(m.from, m.to);
+    card.innerHTML = `
+      <div class="rowflex">
+        <div class="grow">
+          <div class="mname">${escapeHtml(m.name)}</div>
+          ${mrt? `<div class="mroute">${escapeHtml(m.halt ? mrt.replace(" → ", " → "+m.halt+" → ") : mrt)}</div>`: (m.halt? `<div class="mroute">Halt: ${escapeHtml(m.halt)}</div>`:"")}
+        </div>
+        ${m.id===db.activeMoveId? `<span class="badge-active">ACTIVE</span>` : (m.status==="completed"? `<span class="badge-done">DONE</span>`:"")}
+      </div>
+      <div class="mmeta">
+        <span>${m.boxes.length} box${m.boxes.length===1?"":"es"}</span>
+        ${m.date? `<span>${escapeHtml(m.date)}</span>`:""}
+      </div>
+      ${m.ownerName? `<div class="ownerchip">👤 ${escapeHtml(m.ownerName)}</div>`:""}
+      ${m.importedAt? `<div class="freshmeta">📥 Imported ${fmtWhen(m.importedAt)}${m.combinedFrom? ' — combined from "'+escapeHtml(m.combinedFrom.a)+'" + "'+escapeHtml(m.combinedFrom.b)+'"' : ""}</div>`:""}
+      <div class="freshmeta">Last entry: ${fmtWhen(m.lastEntryAt)}<br>Last edit: ${fmtWhen(m.lastEditAt)}</div>
+      <div class="rowflex" style="margin-top:9px;gap:6px;">
+        <button class="btn btn-soft grow btnSwitch">Switch to this move</button>
+        <button class="btn btn-soft btnMarkDone">${m.status==="completed"?"Reopen":"Mark done"}</button>
+        <button class="btn btn-danger btnDelMove">Delete</button>
+      </div>
+    `;
+    card.querySelector(".btnSwitch").addEventListener("click", ()=>{
+      db.activeMoveId = m.id; saveDB(); resetBoxSearchAndFilter(); closeSheet("sheetMoves"); renderAll();
+    });
+    card.querySelector(".btnMarkDone").addEventListener("click", ()=>{
+      m.status = m.status==="completed" ? "active" : "completed";
+      saveDB(); renderMovesSheet();
+    });
+    card.querySelector(".btnDelMove").addEventListener("click", ()=>{
+      if(db.moves.length===1){ showToast("Can't delete your only move"); return; }
+      askConfirm({
+        title: "Delete this move?",
+        msg: '"'+m.name+'" and its '+m.boxes.length+' box(es) will be moved to Trash, not erased — you can restore it later.',
+        confirmLabel: "Delete",
+        onConfirm: ()=>{
+          db.moves = db.moves.filter(x=>x.id!==m.id);
+          db.trash.moves.push({ move: m, deletedAt: Date.now() });
+          if(db.activeMoveId===m.id){ db.activeMoveId = db.moves[0].id; }
+          saveDB(); renderMovesSheet(); renderAll();
+          showToast("Move sent to trash");
+        }
+      });
+    });
+    host.appendChild(card);
+  });
+}
+
+document.getElementById("btnNewMove").addEventListener("click", ()=>{
+  document.getElementById("nmName").value = "";
+  document.getElementById("nmOwner").value = "";
+  document.getElementById("nmFrom").value = "";
+  document.getElementById("nmTo").value = "";
+  document.getElementById("nmHalt").value = "";
+  document.getElementById("nmDate").value = "";
+  closeSheet("sheetMoves");
+  openSheet("sheetNewMove");
+});
+document.getElementById("btnCancelNewMove").addEventListener("click", ()=>{
+  closeSheet("sheetNewMove");
+  openSheet("sheetMoves");
+});
+document.getElementById("btnSaveNewMove").addEventListener("click", ()=>{
+  const name = document.getElementById("nmName").value.trim() || "New move";
+  const m = freshMove(name, document.getElementById("nmFrom").value.trim(), document.getElementById("nmTo").value.trim(), document.getElementById("nmDate").value, document.getElementById("nmHalt").value.trim(), document.getElementById("nmOwner").value.trim());
+  db.moves.push(m);
+  db.activeMoveId = m.id;
+  saveDB();
+  resetBoxSearchAndFilter();
+  closeSheet("sheetNewMove");
+  renderAll();
+  showToast("New move created");
+});
+
+/* ===================== Trash sheet ===================== */
+function renderTrash(){
+  const host = document.getElementById("trashList");
+  host.innerHTML = "";
+  const total = db.trash.boxes.length + db.trash.moves.length;
+  document.getElementById("trashEmpty").style.display = total===0 ? "flex" : "none";
+
+  db.trash.moves.slice().sort((a,b)=>b.deletedAt-a.deletedAt).forEach(t=>{
+    const card = document.createElement("div");
+    card.className = "trashcard";
+    card.innerHTML = `
+      <div class="tname">📦 Move: ${escapeHtml(t.move.name)}</div>
+      <div class="tmeta">${t.move.boxes.length} box(es) · deleted ${fmtWhen(t.deletedAt)}</div>
+      <div class="rowflex" style="margin-top:8px;gap:6px;">
+        <button class="btn btn-soft grow btnRestoreMove">Restore</button>
+        <button class="btn btn-danger btnPurgeMove">Delete forever</button>
+      </div>
+    `;
+    card.querySelector(".btnRestoreMove").addEventListener("click", ()=>{
+      db.moves.push(t.move);
+      db.trash.moves = db.trash.moves.filter(x=>x!==t);
+      saveDB(); renderTrash(); renderMovesSheet(); renderAll();
+      showToast("Move restored");
+    });
+    card.querySelector(".btnPurgeMove").addEventListener("click", ()=>{
+      askConfirm({ title:"Delete forever?", msg:"This move and its boxes cannot be recovered after this.", confirmLabel:"Delete forever", onConfirm:()=>{
+        db.trash.moves = db.trash.moves.filter(x=>x!==t);
+        saveDB(); renderTrash();
+        showToast("Removed permanently");
+      }});
+    });
+    host.appendChild(card);
+  });
+
+  db.trash.boxes.slice().sort((a,b)=>b.deletedAt-a.deletedAt).forEach(t=>{
+    const stillExists = db.moves.some(m=>m.id===t.moveId);
+    const card = document.createElement("div");
+    card.className = "trashcard";
+    card.innerHTML = `
+      <div class="tname">${t.box.kind==="item"?"🚲":"📦"} #${escapeHtml(t.box.number)} <span style="color:var(--sub);font-weight:400;">from "${escapeHtml(t.moveName)}"</span></div>
+      <div class="tmeta">deleted ${fmtWhen(t.deletedAt)}${stillExists?"":" · original move no longer exists, can't restore"}</div>
+      <div class="rowflex" style="margin-top:8px;gap:6px;">
+        <button class="btn btn-soft grow btnRestoreBox" ${stillExists?"":"disabled style=\"opacity:.5;\""}>Restore</button>
+        <button class="btn btn-danger btnPurgeBox">Delete forever</button>
+      </div>
+    `;
+    const restoreBtn = card.querySelector(".btnRestoreBox");
+    if(stillExists){
+      restoreBtn.addEventListener("click", ()=>{
+        const mv = db.moves.find(m=>m.id===t.moveId);
+        mv.boxes.push(t.box);
+        db.trash.boxes = db.trash.boxes.filter(x=>x!==t);
+        saveDB(); renderTrash(); renderAll();
+        showToast("Restored");
+      });
+    }
+    card.querySelector(".btnPurgeBox").addEventListener("click", ()=>{
+      askConfirm({ title:"Delete forever?", msg:"This "+(t.box.kind==="item"?"item":"box")+" cannot be recovered after this.", confirmLabel:"Delete forever", onConfirm:()=>{
+        db.trash.boxes = db.trash.boxes.filter(x=>x!==t);
+        saveDB(); renderTrash();
+        showToast("Removed permanently");
+      }});
+    });
+    host.appendChild(card);
+  });
+}
+document.getElementById("btnOpenTrash").addEventListener("click", ()=>{
+  closeSheet("sheetMoves");
+  renderTrash();
+  openSheet("sheetTrash");
+});
+document.getElementById("btnCloseTrash").addEventListener("click", ()=>closeSheet("sheetTrash"));
+document.getElementById("btnEmptyTrash").addEventListener("click", ()=>{
+  const total = db.trash.boxes.length + db.trash.moves.length;
+  if(total===0){ showToast("Trash is already empty"); return; }
+  askConfirm({
+    title: "Empty trash permanently?",
+    msg: total+" item(s) in trash will be deleted for good. This cannot be undone.",
+    confirmLabel: "Empty trash",
+    typeWord: "DELETE",
+    onConfirm: ()=>{
+      db.trash = {boxes:[], moves:[]};
+      saveDB(); renderTrash();
+      showToast("Trash emptied");
+    }
+  });
+});
+
+/* ===================== Backup, export, import, merge ===================== */
+document.getElementById("btnOpenBackup").addEventListener("click", ()=>{
+  closeSheet("sheetMoves");
+  openSheet("sheetBackup");
+});
+document.getElementById("btnCloseBackup").addEventListener("click", ()=>closeSheet("sheetBackup"));
+
+function downloadJson(filename, obj){
+  const blob = new Blob([JSON.stringify(obj, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 2000);
+}
+
+document.getElementById("btnExportMove").addEventListener("click", ()=>{
+  const mv = activeMove();
+  const payload = { type:"packing-manifest-move", exportedAt: Date.now(), move: mv };
+  downloadJson("packing-list-"+(mv.name||"move").replace(/[^a-z0-9]+/gi,"-")+".json", payload);
+  showToast("List exported");
+});
+document.getElementById("btnExportAll").addEventListener("click", ()=>{
+  const payload = { type:"packing-manifest-backup", exportedAt: Date.now(), db: db };
+  downloadJson("packing-manifest-backup.json", payload);
+  showToast("Full backup exported");
+});
+
+function cloneMoveFreshIds(mv){
+  const copy = JSON.parse(JSON.stringify(mv));
+  copy.id = uid();
+  copy.boxes = copy.boxes.map(b=>Object.assign({}, b, {id:uid()}));
+  copy.tasks = copy.tasks.map(t=>Object.assign({}, t, {id:uid()}));
+  return copy;
+}
+
+function addImportedMoveAsNew(incoming){
+  const copy = cloneMoveFreshIds(incoming);
+  copy.name = copy.name + " (imported)";
+  copy.importedAt = Date.now();
+  db.moves.push(copy);
+  db.activeMoveId = copy.id;
+  saveDB();
+  closeSheet("sheetBackup");
+  resetBoxSearchAndFilter();
+  renderAll();
+  showToast("Added as a new, separate list");
+}
+
+function mergeImportedMove(incoming){
+  const mine = activeMove();
+  const mineCopy = cloneMoveFreshIds(mine);
+  const theirsCopy = cloneMoveFreshIds(incoming);
+  const mineOwner = mine.ownerName || "List A";
+  const theirsOwner = incoming.ownerName || "List B";
+  mineCopy.boxes.forEach(b=>{ b.sourceOwner = mineOwner; });
+  theirsCopy.boxes.forEach(b=>{ b.sourceOwner = theirsOwner; });
+  const now = Date.now();
+  const combined = freshMove("Combined: "+mine.name+" + "+incoming.name, mine.from||incoming.from, mine.to||incoming.to, mine.date||incoming.date, mine.halt||incoming.halt);
+  combined.boxes = mineCopy.boxes.concat(theirsCopy.boxes);
+  combined.combinedFrom = { a: mine.name, b: incoming.name, importedAt: now };
+  combined.importedAt = now;
+  db.moves.push(combined);
+  db.activeMoveId = combined.id;
+  saveDB();
+  closeSheet("sheetBackup");
+  resetBoxSearchAndFilter();
+  renderAll();
+  showToast("Combined list created — your original lists are untouched");
+}
+
+function handleImportPayload(payload){
+  if(payload && payload.type === "packing-manifest-move" && payload.move){
+    const incoming = payload.move;
+    askConfirm({
+      title: 'Import "'+incoming.name+'"',
+      msg: "Merge it with your current active list into one new combined list, or add it alongside your other lists, untouched. Either way, nothing of yours is changed.",
+      confirmLabel: "Add as new list",
+      danger: false,
+      extraButtons: [
+        { label: "Merge with current list", cls: "btn-accent", onClick: ()=>mergeImportedMove(incoming) }
+      ],
+      onConfirm: ()=>addImportedMoveAsNew(incoming)
+    });
+  } else if(payload && payload.type === "packing-manifest-backup" && payload.db){
+    askConfirm({
+      title: "Restore full backup?",
+      msg: "This replaces everything currently in the app with the contents of this backup file. A safety copy of what you have now is kept first, just in case.",
+      confirmLabel: "Replace everything",
+      typeWord: "REPLACE",
+      onConfirm: ()=>{
+        try{ localStorage.setItem(STORE_KEY+"_safetySnapshot", JSON.stringify(db)); }catch(err){}
+        db = payload.db;
+        migrateDB();
+        if(!db.moves.some(m=>m.id===db.activeMoveId)) db.activeMoveId = db.moves[0] ? db.moves[0].id : null;
+        saveDB();
+        closeSheet("sheetBackup");
+        resetBoxSearchAndFilter();
+        renderAll();
+        showToast("Backup restored");
+      }
+    });
+  } else {
+    showToast("That file isn't a recognised packing-manifest export");
+  }
+}
+
+document.getElementById("btnDeleteAllData").addEventListener("click", ()=>{
+  askConfirm({
+    title: "Delete ALL data?",
+    msg: "Every move, box and task on this phone will be erased. A safety copy is saved first, so this can be undone by re-importing it — but only if you keep that copy safe.",
+    confirmLabel: "Delete everything",
+    typeWord: "DELETE",
+    onConfirm: ()=>{
+      try{ localStorage.setItem(STORE_KEY+"_safetySnapshot", JSON.stringify(db)); }catch(err){}
+      const m = freshMove("Packing List");
+      db = { theme: db.theme, activeMoveId: m.id, moves: [m], trash: {boxes:[], moves:[]} };
+      saveDB();
+      closeSheet("sheetBackup");
+      resetBoxSearchAndFilter();
+      renderAll();
+      showToast("All data deleted — a safety copy was saved on this device");
+    }
+  });
+});
+
+document.getElementById("importFileInput").addEventListener("change", (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    let payload;
+    try{ payload = JSON.parse(reader.result); }
+    catch(err){ showToast("That file isn't a valid backup/export"); e.target.value=""; return; }
+    handleImportPayload(payload);
+    e.target.value = "";
+  };
+  reader.onerror = ()=>{ showToast("Could not read that file"); };
+  reader.readAsText(file);
+});
+
+/* ===================== Render orchestration ===================== */
+function renderAll(){
+  renderHeader();
+  renderBoxes();
+  renderTasks();
+  renderLabels();
+  renderManifest();
+}
+renderAll();
+</script>
+</body>
+</html>

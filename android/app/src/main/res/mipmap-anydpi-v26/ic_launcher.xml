@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- adaptive_foreground_1024.png already has the safe-zone margin baked
+       in (per icon/README intent) — no extra <inset> here, or the glyph
+       would be shrunk twice and clipped small inside the mask. -->
+  <background android:drawable="@drawable/ic_launcher_background"/>
+  <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+</adaptive-icon>

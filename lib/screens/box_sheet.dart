@@ -1,0 +1,523 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../models/box_item.dart';
+import '../models/photo.dart';
+import '../services/photo_picker_service.dart';
+import '../state/app_state.dart';
+import '../theme/app_colors.dart';
+import '../widgets/confirm_dialog.dart';
+import '../widgets/photo_thumb.dart';
+import '../widgets/toast.dart';
+
+Future<void> showBoxSheet(BuildContext context, {String? boxId}) {
+  return Navigator.of(context).push(MaterialPageRoute(
+    fullscreenDialog: true,
+    builder: (_) => BoxSheet(boxId: boxId),
+  ));
+}
+
+class BoxSheet extends StatefulWidget {
+  final String? boxId;
+  const BoxSheet({super.key, this.boxId});
+
+  @override
+  State<BoxSheet> createState() => _BoxSheetState();
+}
+
+class _BoxSheetState extends State<BoxSheet> {
+  late BoxKind _kind;
+  late final TextEditingController _number;
+  late final TextEditingController _from;
+  late final TextEditingController _to;
+  late final TextEditingController _contents;
+  late final TextEditingController _haltNotes;
+  late List<BoxPhoto> _photos;
+  bool _fragile = false;
+  bool _sticker = false;
+  bool _essential = false;
+  bool _packed = false;
+  bool _halt = false;
+  bool _haltDone = false;
+  bool _arrived = false;
+
+  bool get _isEditing => widget.boxId != null;
+  BoxItem? _original;
+
+  @override
+  void initState() {
+    super.initState();
+    final state = context.read<AppState>();
+    final mv = state.activeMove;
+    final existing =
+        widget.boxId == null ? null : mv.boxes.where((b) => b.id == widget.boxId).firstOrNull;
+    _original = existing;
+    _kind = existing?.kind ?? BoxKind.box;
+    _number = TextEditingController(text: existing?.number ?? state.suggestNextBoxNumber());
+    _from = TextEditingController(text: existing?.from ?? '');
+    _to = TextEditingController(text: existing?.to ?? '');
+    _contents = TextEditingController(text: existing?.contents ?? '');
+    _haltNotes = TextEditingController(text: existing?.haltNotes ?? '');
+    _photos = [...(existing?.photos ?? [])];
+    _fragile = existing?.fragile ?? false;
+    _sticker = existing?.fragileSticker ?? false;
+    _essential = existing?.essential ?? false;
+    _packed = existing?.packed ?? false;
+    _halt = existing?.haltStop ?? false;
+    _haltDone = existing?.haltDone ?? false;
+    _arrived = existing?.arrived ?? false;
+  }
+
+  @override
+  void dispose() {
+    _number.dispose();
+    _from.dispose();
+    _to.dispose();
+    _contents.dispose();
+    _haltNotes.dispose();
+    super.dispose();
+  }
+
+  Set<String> _rooms(AppState state) {
+    final rooms = <String>{};
+    for (final b in state.activeMove.boxes) {
+      if (b.from.isNotEmpty) rooms.add(b.from);
+      if (b.to.isNotEmpty) rooms.add(b.to);
+    }
+    return rooms;
+  }
+
+  Future<void> _addPhotos() async {
+    final newPhotos = await pickAndStorePhotos(context);
+    if (newPhotos.isEmpty) return;
+    setState(() => _photos.addAll(newPhotos));
+  }
+
+  void _removePhoto(int index) {
+    setState(() => _photos.removeAt(index));
+  }
+
+  Future<void> _save() async {
+    final number = _number.text.trim();
+    if (number.isEmpty) {
+      showToast(context, 'Enter a box number');
+      return;
+    }
+    final box = BoxItem(
+      id: widget.boxId ?? '',
+      number: number,
+      kind: _kind,
+      from: _from.text.trim(),
+      to: _to.text.trim(),
+      contents: _contents.text.trim(),
+      fragile: _fragile,
+      fragileSticker: _fragile ? _sticker : false,
+      essential: _essential,
+      packed: _packed,
+      haltStop: _halt,
+      haltNotes: _halt ? _haltNotes.text.trim() : '',
+      haltDone: _halt ? _haltDone : false,
+      arrived: _arrived,
+      photos: _photos,
+      sourceOwner: _original?.sourceOwner,
+    );
+    final state = context.read<AppState>();
+    await state.saveBox(box, editingId: widget.boxId);
+    if (!mounted) return;
+    Navigator.of(context).pop();
+    showToast(context, '${_kind == BoxKind.item ? 'Item' : 'Box'} ${_isEditing ? 'updated' : 'added'}');
+  }
+
+  Future<void> _delete() async {
+    final box = _original!;
+    await showConfirmDialog(
+      context,
+      title: 'Delete this ${box.kind == BoxKind.item ? 'item' : 'box'}?',
+      message:
+          '#${box.number} will be moved to Trash. You can restore it from there, '
+          'or it will be gone for good once you empty the trash.',
+      confirmLabel: 'Delete',
+      onConfirm: () async {
+        await context.read<AppState>().deleteBox(box.id);
+        if (!mounted) return;
+        Navigator.of(context).pop();
+        showToast(context, 'Moved to trash');
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    final c = context.colors;
+    final isItem = _kind == BoxKind.item;
+    final rooms = _rooms(state);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_isEditing
+            ? '${isItem ? 'Edit item #' : 'Edit box #'}${_original?.number ?? ''}'
+            : (isItem ? 'Add standalone item' : 'Add box')),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: _SegButton(
+                  label: '📦 Box',
+                  active: !isItem,
+                  onTap: () => setState(() => _kind = BoxKind.box),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _SegButton(
+                  label: '🚲 Standalone item',
+                  active: isItem,
+                  onTap: () => setState(() => _kind = BoxKind.item),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          _FieldLabel(isItem ? 'Item number / tag' : 'Box number / label'),
+          TextField(
+            controller: _number,
+            decoration: InputDecoration(
+              hintText: isItem ? 'e.g. ITEM-1 or Cycle' : 'e.g. 12 or K-3',
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: _RoomField(label: 'From room', controller: _from, rooms: rooms)),
+              const SizedBox(width: 8),
+              Expanded(child: _RoomField(label: 'To room', controller: _to, rooms: rooms)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          _FieldLabel(isItem ? 'Description' : 'Contents'),
+          TextField(
+            controller: _contents,
+            maxLines: 3,
+            decoration: InputDecoration(
+              hintText: isItem
+                  ? 'e.g. Hero cycle, red, helmet strapped to frame'
+                  : 'Plates, pots, pans, spice jars…',
+            ),
+          ),
+          const SizedBox(height: 14),
+          _FieldLabel('Photos (optional — more than one allowed)'),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (var i = 0; i < _photos.length; i++)
+                _PhotoCell(
+                  photo: _photos[i],
+                  onRemove: () => _removePhoto(i),
+                  onCaptionChanged: (v) =>
+                      setState(() => _photos[i] = _photos[i].copyWith(caption: v)),
+                ),
+              _AddPhotoCell(onTap: _addPhotos),
+            ],
+          ),
+          const SizedBox(height: 14),
+          _ToggleFlag(
+            label: '⚠️ Fragile',
+            value: _fragile,
+            onChanged: (v) => setState(() => _fragile = v),
+          ),
+          if (_fragile)
+            _ToggleFlag(
+              label: '🏷️ Fragile sticker attached on box',
+              value: _sticker,
+              onChanged: (v) => setState(() => _sticker = v),
+            ),
+          _ToggleFlag(
+            label: '⭐ Essentials — need this first',
+            value: _essential,
+            onChanged: (v) => setState(() => _essential = v),
+          ),
+          _ToggleFlag(
+            label: '📦 Packed',
+            value: _packed,
+            onChanged: (v) => setState(() => _packed = v),
+          ),
+          _ToggleFlag(
+            label: '⏸ Stops at interim halt (partial unpack)',
+            value: _halt,
+            onChanged: (v) => setState(() => _halt = v),
+          ),
+          if (_halt) ...[
+            const SizedBox(height: 6),
+            _FieldLabel('What to take out at the halt'),
+            TextField(
+              controller: _haltNotes,
+              maxLines: 2,
+              decoration: const InputDecoration(
+                hintText: 'e.g. Winter clothes, spare bedsheets',
+              ),
+            ),
+            const SizedBox(height: 8),
+            _ToggleFlag(
+              label: '↺ Reopened & repacked at halt',
+              value: _haltDone,
+              onChanged: (v) => setState(() => _haltDone = v),
+            ),
+          ],
+          _ToggleFlag(
+            label: '✅ Arrived at destination',
+            value: _arrived,
+            onChanged: (v) => setState(() => _arrived = v),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: c.accent,
+                foregroundColor: c.accentInk,
+                padding: const EdgeInsets.symmetric(vertical: 13),
+              ),
+              onPressed: _save,
+              child: const Text('Save box', style: TextStyle(fontWeight: FontWeight.w600)),
+            ),
+          ),
+          if (_isEditing) ...[
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: c.dangerSoft,
+                  foregroundColor: c.danger,
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                ),
+                onPressed: _delete,
+                child: const Text('Delete box', style: TextStyle(fontWeight: FontWeight.w600)),
+              ),
+            ),
+          ],
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: c.chip,
+                foregroundColor: c.ink,
+                padding: const EdgeInsets.symmetric(vertical: 13),
+              ),
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel', style: TextStyle(fontWeight: FontWeight.w600)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+extension _FirstOrNull<T> on Iterable<T> {
+  T? get firstOrNull => isEmpty ? null : first;
+}
+
+class _FieldLabel extends StatelessWidget {
+  final String text;
+  const _FieldLabel(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4, left: 2),
+      child: Text(text.toUpperCase(),
+          style: TextStyle(fontSize: 11, color: c.sub, letterSpacing: .3)),
+    );
+  }
+}
+
+class _SegButton extends StatelessWidget {
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  const _SegButton({required this.label, required this.active, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Material(
+      color: active ? c.accent : c.card,
+      borderRadius: BorderRadius.circular(11),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(11),
+        onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border.all(color: active ? c.accent : c.line),
+            borderRadius: BorderRadius.circular(11),
+          ),
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          alignment: Alignment.center,
+          child: Text(label,
+              style: TextStyle(
+                  color: active ? c.accentInk : c.sub,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13)),
+        ),
+      ),
+    );
+  }
+}
+
+class _RoomField extends StatelessWidget {
+  final String label;
+  final TextEditingController controller;
+  final Set<String> rooms;
+
+  const _RoomField({required this.label, required this.controller, required this.rooms});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _FieldLabel(label),
+        Autocomplete<String>(
+          initialValue: TextEditingValue(text: controller.text),
+          optionsBuilder: (v) {
+            if (v.text.isEmpty) return rooms;
+            return rooms.where((r) => r.toLowerCase().contains(v.text.toLowerCase()));
+          },
+          onSelected: (v) => controller.text = v,
+          fieldViewBuilder: (context, textController, focusNode, onSubmit) {
+            return TextField(
+              controller: textController,
+              focusNode: focusNode,
+              decoration: InputDecoration(hintText: 'e.g. Kitchen'),
+              onChanged: (v) => controller.text = v,
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _ToggleFlag extends StatelessWidget {
+  final String label;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  const _ToggleFlag({required this.label, required this.value, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: c.bg,
+        border: Border.all(color: c.line),
+        borderRadius: BorderRadius.circular(11),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(child: Text(label, style: TextStyle(fontSize: 13.5, color: c.ink))),
+          Switch(value: value, onChanged: onChanged, activeColor: c.accentInk, activeTrackColor: c.accent),
+        ],
+      ),
+    );
+  }
+}
+
+class _PhotoCell extends StatelessWidget {
+  final BoxPhoto photo;
+  final VoidCallback onRemove;
+  final ValueChanged<String> onCaptionChanged;
+
+  const _PhotoCell({required this.photo, required this.onRemove, required this.onCaptionChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return SizedBox(
+      width: 100,
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border.all(color: c.line),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Stack(
+              children: [
+                PhotoThumb(filename: photo.filename, height: 78),
+                Positioned(
+                  top: 3,
+                  right: 3,
+                  child: GestureDetector(
+                    onTap: onRemove,
+                    child: Container(
+                      width: 20,
+                      height: 20,
+                      decoration: const BoxDecoration(
+                        color: Colors.black54,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.close, size: 12, color: Colors.white),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            TextField(
+              controller: TextEditingController(text: photo.caption)
+                ..selection = TextSelection.collapsed(offset: photo.caption.length),
+              onChanged: onCaptionChanged,
+              style: const TextStyle(fontSize: 10.5),
+              decoration: const InputDecoration(
+                isDense: true,
+                border: InputBorder.none,
+                hintText: 'Caption / note',
+                contentPadding: EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AddPhotoCell extends StatelessWidget {
+  final VoidCallback onTap;
+  const _AddPhotoCell({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        width: 100,
+        height: 78,
+        decoration: BoxDecoration(
+          color: c.bg,
+          border: Border.all(color: c.line),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(Icons.add_a_photo_outlined, color: c.sub),
+      ),
+    );
+  }
+}

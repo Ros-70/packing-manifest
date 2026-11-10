@@ -1,2 +1,64 @@
-# packing-manifest
-A native Android app for box-wise listing of items packed, QR codes of those and other related functions for home relocation. 
+# Packing Manifest
+
+A fully offline Android app for home relocation: box-wise packing lists,
+a moving-day task checklist, scannable QR labels per box, and a full
+printable manifest. Two people packing on separate phones can export their
+list, send the file to each other (WhatsApp, email, Drive — whatever's
+easiest), and merge the two lists into one combined list without touching
+either person's original list.
+
+Four tabs — **Boxes**, **Tasks**, **Labels**, **Manifest** — plus a
+**Moves** screen (tap the 📦 icon, top-left) that lists every relocation
+project you're tracking and is also where **Trash** and **Backup & merge**
+live.
+
+## What it needs permission for
+
+The app only ever asks for one thing: **camera and photo access**, the
+first time you add a photo to a box. You'll see a one-sentence explanation
+the first time this comes up. Nothing else — no account, no sign-in, no
+internet connection, no analytics or crash reporting. Everything you enter
+stays on your phone, in your phone's own storage.
+
+## Building it yourself
+
+You'll need the [Flutter SDK](https://flutter.dev) installed (this project
+is pinned to Flutter 3.27.1 — see `.github/workflows/ci.yml`).
+
+```
+flutter pub get
+flutter build apk --debug
+```
+
+The built APK lands at `build/app/outputs/flutter-apk/app-debug.apk` — copy
+it to your phone and tap it to install (you'll need to allow "install from
+unknown sources" for whichever app you used to copy the file over, since
+this isn't published on the Play Store).
+
+## Getting the latest build without installing anything
+
+Every push to this repository runs automatically in GitHub Actions
+(the **CI** workflow). Once it finishes:
+
+1. Open the **Actions** tab on this repository on GitHub.
+2. Click the latest green **CI** run.
+3. Scroll down to **Artifacts** and download **packing-manifest-debug-apk**.
+4. Unzip it, copy `app-debug.apk` to your phone, and tap it to install.
+
+## Project layout
+
+- `lib/engine/engine.dart` — pure business logic (route text, QR text,
+  sorting, filtering, manifest text) ported from the original HTML/JS
+  prototype (`packing-manifest-v2_0.html`), with golden tests in
+  `test/engine/`.
+- `lib/models/` — the data shapes (Move, Box, Task, AppData, Trash).
+- `lib/storage/` — on-device JSON + photo file persistence, and the
+  export/import payload format used for two-device exchange and backups.
+- `lib/state/app_state.dart` — the app's single source of truth; every
+  screen reads and mutates data through this.
+- `lib/screens/` — the four tabs plus Moves/Trash/Backup/Box sheets.
+- `DECISIONS.md` — judgment calls made while building this, for you to
+  review or override.
+- `BLOCKERS.md` — anything that needed your input before it could be
+  finished (empty if nothing came up).
+- `HANDOVER.md` — current status: what's done, what's left.
