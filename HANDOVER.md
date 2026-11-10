@@ -1,12 +1,16 @@
 # Handover
 
-## Status: feature-complete, all local checks green
+## Status: feature-complete, CI green (analyze + 37 tests + debug APK build)
 
 Built in one continuous session. Everything in the spec
-(`packing-manifest-flutter-prompt-v1_0.md`) has been implemented and
-verified locally (no Android SDK/emulator was available in this
-container, so the actual `flutter build apk` has only been exercised via
-CI, not run here — see below).
+(`packing-manifest-flutter-prompt-v1_0.md`) has been implemented.
+CI is green end-to-end: `flutter analyze --fatal-warnings`, the full
+37-test suite, and `flutter build apk --debug` all pass, and the debug
+APK is up as a build artifact (see the latest successful run on the
+`ccr-56426835-u6z7o1` branch). This container itself had no Android SDK,
+so the APK build was only ever exercised through CI, not locally — see
+"What the next session should check first" below for what that still
+doesn't cover.
 
 ## What's done
 
@@ -86,17 +90,29 @@ top of the concurrency fix above.
 
 ## What the next session should check first
 
-1. This container had no Android SDK, so `flutter build apk --debug` has
-   never actually been run here — only CI (once pushed) proves the
-   Android build itself compiles and that the Gradle/AGP/Java versions
-   (AGP 8.1.0, Gradle 8.3, Kotlin 1.8.22, Java 17 in CI) are compatible.
-   Check the first CI run on GitHub Actions and fix anything Gradle-side
-   that only shows up there.
-2. The acceptance checklist in the spec is almost entirely "does this
-   actually work on a real phone" — camera permission flow, photo
-   compression quality, QR codes scanning correctly, the PDF print sheet,
-   tapping a shared `.json` file from WhatsApp. None of that can be
-   exercised without a device/emulator. If you have one, install the CI
-   artifact APK and go through the spec's acceptance checklist by hand.
+1. **Install the APK and go through the spec's acceptance checklist by
+   hand.** CI proves the app builds and the unit/widget-test-level logic
+   is correct; it proves nothing about the parts of the spec that are
+   "does this actually work on a real phone" — the camera/photo
+   permission flow and explainer wording, photo compression quality,
+   whether QR codes actually scan correctly from the printed/on-screen
+   labels, whether the PDF print sheet renders and prints sensibly, and
+   above all whether tapping a `.json` file shared from WhatsApp/email
+   actually opens Packing Manifest into the import flow (the
+   `AndroidManifest.xml` intent filters are untested on a real OS). None
+   of that can be exercised without a device or emulator.
+2. Getting CI green on the Android build took four follow-up fixes to
+   `android/build.gradle` / `android/app/build.gradle`, all for the same
+   root cause: the `receive_sharing_intent` plugin declares no explicit
+   Java/Kotlin JVM target, so Gradle's javac (1.8 default) and kotlinc
+   (inferred 17, from the JDK running Gradle in CI) disagreed. The fix
+   that stuck: force every subproject onto Java 17 from the root
+   `build.gradle` using `plugins.withId("com.android.library") { ... }`
+   (not `afterEvaluate`, which throws once Flutter's plugin loader has
+   already evaluated a project — `:app` in particular), and explicitly
+   skip `:app` in that root-level override since it already sets its own
+   `compileOptions` (re-setting it there throws "has been finalized").
+   If a future plugin addition reintroduces a similar mismatch, this is
+   the pattern to reach for again.
 3. No blockers were hit (`BLOCKERS.md` is empty) and the judgment calls
    made are in `DECISIONS.md`.
