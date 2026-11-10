@@ -1,0 +1,51 @@
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.buildDir = "../build"
+subprojects {
+    project.buildDir = "${rootProject.buildDir}/${project.name}"
+}
+subprojects {
+    project.evaluationDependsOn(":app")
+}
+
+// Some plugins (e.g. receive_sharing_intent) declare no explicit Java/Kotlin
+// JVM target of their own, so each one falls back to a different default
+// (javac defaults to 1.8, kotlinc infers 17 from the JDK running Gradle in
+// CI) and Gradle refuses to build because the two disagree. Force every
+// subproject — app and plugins alike — onto the same target so this can
+// never happen regardless of what an individual plugin's own build.gradle
+// does or doesn't declare.
+subprojects {
+    // plugins.withId (not afterEvaluate) because Flutter's settings-based
+    // plugin loading evaluates :app before this block runs, and
+    // Project.afterEvaluate() throws once a project is already evaluated.
+    // withId fires the moment the plugin is applied, so it's safe either way.
+    // :app already sets its own compileOptions in android/app/build.gradle
+    // (and Flutter's plugin loader finalizes that extension early, so
+    // re-setting it here throws "sourceCompatibility has been finalized") —
+    // only plugin modules (com.android.library) need forcing from here.
+    if (project.path != ":app") {
+        plugins.withId("com.android.library") {
+            android {
+                compileOptions {
+                    sourceCompatibility = JavaVersion.VERSION_17
+                    targetCompatibility = JavaVersion.VERSION_17
+                }
+            }
+        }
+    }
+    tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+        kotlinOptions {
+            jvmTarget = "17"
+        }
+    }
+}
+
+tasks.register("clean", Delete) {
+    delete rootProject.buildDir
+}

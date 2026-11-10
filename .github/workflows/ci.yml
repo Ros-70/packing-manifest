@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      # Exact Flutter version pinned at the time this workflow was set up
+      # (latest stable as of November 2026): 3.27.1 / Dart 3.6.0.
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.1'
+          channel: 'stable'
+          cache: true
+
+      - name: flutter pub get
+        run: flutter pub get
+
+      - name: flutter analyze
+        run: flutter analyze --fatal-warnings
+
+      - name: flutter test
+        # --concurrency=1: widget tests share a process-global
+        # PathProviderPlatform.instance mock set up per-test; running test
+        # files concurrently races that global and causes spurious failures.
+        run: flutter test --concurrency=1
+
+      - name: flutter build apk --debug
+        run: flutter build apk --debug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: packing-manifest-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
