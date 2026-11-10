@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../models/task_item.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
 import '../widgets/toast.dart';
@@ -24,7 +23,7 @@ class _TaskSheet extends StatefulWidget {
 
 class _TaskSheetState extends State<_TaskSheet> {
   final _textController = TextEditingController();
-  TaskCat _cat = TaskCat.before;
+  String? _catId;
 
   @override
   void dispose() {
@@ -38,7 +37,9 @@ class _TaskSheetState extends State<_TaskSheet> {
       showToast(context, 'Enter a task');
       return;
     }
-    await context.read<AppState>().addTask(text, _cat);
+    final state = context.read<AppState>();
+    final catId = _catId ?? state.activeMove.taskCategories.first.id;
+    await state.addTask(text, catId);
     if (!mounted) return;
     Navigator.of(context).pop();
     showToast(context, 'Task added');
@@ -47,6 +48,8 @@ class _TaskSheetState extends State<_TaskSheet> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final categories = context.watch<AppState>().activeMove.taskCategories;
+    final selectedId = _catId ?? categories.first.id;
     return SafeArea(
       child: Container(
         decoration: BoxDecoration(
@@ -74,13 +77,13 @@ class _TaskSheetState extends State<_TaskSheet> {
               decoration: const InputDecoration(hintText: 'e.g. Transfer electricity connection'),
             ),
             const SizedBox(height: 10),
-            DropdownButtonFormField<TaskCat>(
-              value: _cat,
+            DropdownButtonFormField<String>(
+              value: selectedId,
               items: [
-                for (final cat in TaskCat.values)
-                  DropdownMenuItem(value: cat, child: Text(taskCatLabel(cat))),
+                for (final cat in categories)
+                  DropdownMenuItem(value: cat.id, child: Text(cat.name)),
               ],
-              onChanged: (v) => setState(() => _cat = v ?? TaskCat.before),
+              onChanged: (v) => setState(() => _catId = v ?? categories.first.id),
             ),
             const SizedBox(height: 14),
             FilledButton(

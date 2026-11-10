@@ -1,41 +1,10 @@
-enum TaskCat { before, day, after }
-
-TaskCat taskCatFromString(String s) {
-  switch (s) {
-    case 'day':
-      return TaskCat.day;
-    case 'after':
-      return TaskCat.after;
-    default:
-      return TaskCat.before;
-  }
-}
-
-String taskCatToString(TaskCat c) {
-  switch (c) {
-    case TaskCat.before:
-      return 'before';
-    case TaskCat.day:
-      return 'day';
-    case TaskCat.after:
-      return 'after';
-  }
-}
-
-String taskCatLabel(TaskCat c) {
-  switch (c) {
-    case TaskCat.before:
-      return 'Before moving day';
-    case TaskCat.day:
-      return 'Moving day';
-    case TaskCat.after:
-      return 'After moving in';
-  }
-}
-
 class TaskItem {
   final String id;
-  final TaskCat cat;
+
+  /// The id of a TaskCategory in this task's move (see task_category.dart).
+  /// A plain string, not an enum, so new categories can be added at
+  /// runtime without a data-model change.
+  final String cat;
   final String text;
   final bool done;
   final bool custom;
@@ -48,7 +17,7 @@ class TaskItem {
     this.custom = false,
   });
 
-  TaskItem copyWith({TaskCat? cat, String? text, bool? done, bool? custom}) =>
+  TaskItem copyWith({String? cat, String? text, bool? done, bool? custom}) =>
       TaskItem(
         id: id,
         cat: cat ?? this.cat,
@@ -59,7 +28,7 @@ class TaskItem {
 
   factory TaskItem.fromJson(Map<String, dynamic> json) => TaskItem(
         id: json['id'] as String,
-        cat: taskCatFromString(json['cat'] as String? ?? 'before'),
+        cat: json['cat'] as String? ?? 'before',
         text: json['text'] as String? ?? '',
         done: json['done'] as bool? ?? false,
         custom: json['custom'] as bool? ?? false,
@@ -67,7 +36,7 @@ class TaskItem {
 
   Map<String, dynamic> toJson() => {
         'id': id,
-        'cat': taskCatToString(cat),
+        'cat': cat,
         'text': text,
         'done': done,
         'custom': custom,

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/task_item.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
+import 'category_manager_sheet.dart';
 import 'task_sheet.dart';
 
 class TasksTab extends StatelessWidget {
@@ -28,14 +29,14 @@ class TasksTab extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        for (final cat in [TaskCat.before, TaskCat.day, TaskCat.after]) ...[
-          if (mv.tasks.any((t) => t.cat == cat)) ...[
+        for (final cat in mv.taskCategories) ...[
+          if (mv.tasks.any((t) => t.cat == cat.id)) ...[
             Padding(
               padding: const EdgeInsets.only(top: 6, bottom: 8, left: 2),
-              child: Text(taskCatLabel(cat).toUpperCase(),
+              child: Text(cat.name.toUpperCase(),
                   style: TextStyle(fontSize: 11, color: c.sub, letterSpacing: .3)),
             ),
-            for (final t in mv.tasks.where((t) => t.cat == cat))
+            for (final t in mv.tasks.where((t) => t.cat == cat.id))
               _TaskRow(task: t),
           ],
         ],
@@ -48,6 +49,16 @@ class TasksTab extends StatelessWidget {
           ),
           onPressed: () => showAddTaskSheet(context),
           child: const Text('+ Add custom task'),
+        ),
+        const SizedBox(height: 8),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: c.chip,
+            foregroundColor: c.ink,
+            minimumSize: const Size.fromHeight(44),
+          ),
+          onPressed: () => showCategoryManagerSheet(context),
+          child: const Text('⚙️ Manage categories'),
         ),
       ],
     );

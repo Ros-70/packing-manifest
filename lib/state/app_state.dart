@@ -5,6 +5,7 @@ import '../models/app_data.dart';
 import '../models/box_item.dart';
 import '../models/combined_from.dart';
 import '../models/move.dart';
+import '../models/task_category.dart';
 import '../models/task_item.dart';
 import '../models/trash_entry.dart';
 import '../storage/app_store.dart';
@@ -213,10 +214,46 @@ class AppState extends ChangeNotifier {
     await _persist();
   }
 
-  Future<void> addTask(String text, TaskCat cat) async {
+  Future<void> addTask(String text, String catId) async {
     final mv = activeMove;
-    mv.tasks.add(TaskItem(id: uid(), cat: cat, text: text, custom: true));
+    mv.tasks.add(TaskItem(id: uid(), cat: catId, text: text, custom: true));
     await _persist();
+  }
+
+  // ===================== Task categories =====================
+  Future<void> addTaskCategory(String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return;
+    activeMove.taskCategories.add(TaskCategory(id: uid(), name: trimmed));
+    await _persist();
+  }
+
+  Future<void> renameTaskCategory(String catId, String newName) async {
+    final trimmed = newName.trim();
+    if (trimmed.isEmpty) return;
+    final mv = activeMove;
+    final idx = mv.taskCategories.indexWhere((c) => c.id == catId);
+    if (idx == -1) return;
+    mv.taskCategories[idx] = mv.taskCategories[idx].copyWith(name: trimmed);
+    await _persist();
+  }
+
+  /// Returns false if this was the move's only category (can't delete it —
+  /// tasks need somewhere to live). Otherwise deletes it and reassigns any
+  /// of its tasks to the first remaining category.
+  Future<bool> deleteTaskCategory(String catId) async {
+    final mv = activeMove;
+    if (mv.taskCategories.length <= 1) return false;
+    final remaining = mv.taskCategories.where((c) => c.id != catId).toList();
+    final fallbackId = remaining.first.id;
+    for (var i = 0; i < mv.tasks.length; i++) {
+      if (mv.tasks[i].cat == catId) {
+        mv.tasks[i] = mv.tasks[i].copyWith(cat: fallbackId);
+      }
+    }
+    mv.taskCategories.removeWhere((c) => c.id == catId);
+    await _persist();
+    return true;
   }
 
   // ===================== Trash =====================

@@ -1,5 +1,6 @@
 import 'box_item.dart';
 import 'combined_from.dart';
+import 'task_category.dart';
 import 'task_item.dart';
 import '../util/uid.dart';
 
@@ -27,6 +28,7 @@ class Move {
   final CombinedFrom? combinedFrom;
   final List<BoxItem> boxes;
   final List<TaskItem> tasks;
+  final List<TaskCategory> taskCategories;
 
   Move({
     required this.id,
@@ -44,8 +46,10 @@ class Move {
     this.combinedFrom,
     List<BoxItem>? boxes,
     List<TaskItem>? tasks,
+    List<TaskCategory>? taskCategories,
   })  : boxes = boxes ?? [],
-        tasks = tasks ?? [];
+        tasks = tasks ?? [],
+        taskCategories = taskCategories ?? defaultTaskCategories();
 
   Move copyWith({
     String? name,
@@ -61,6 +65,7 @@ class Move {
     CombinedFrom? combinedFrom,
     List<BoxItem>? boxes,
     List<TaskItem>? tasks,
+    List<TaskCategory>? taskCategories,
   }) {
     return Move(
       id: id,
@@ -78,6 +83,7 @@ class Move {
       combinedFrom: combinedFrom ?? this.combinedFrom,
       boxes: boxes ?? this.boxes,
       tasks: tasks ?? this.tasks,
+      taskCategories: taskCategories ?? this.taskCategories,
     );
   }
 
@@ -109,6 +115,8 @@ class Move {
                 custom: t.custom,
               ))
           .toList(),
+      taskCategories:
+          taskCategories.map((c) => TaskCategory(id: c.id, name: c.name)).toList(),
     );
   }
 
@@ -127,41 +135,50 @@ class Move {
       halt: halt,
       createdAt: DateTime.now().millisecondsSinceEpoch,
       ownerName: ownerName,
+      taskCategories: defaultTaskCategories(),
       tasks: defaultTaskSeeds
           .map((t) => TaskItem(
                 id: uid(),
-                cat: taskCatFromString(t['cat']!),
+                cat: t['cat']!,
                 text: t['text']!,
               ))
           .toList(),
     );
   }
 
-  factory Move.fromJson(Map<String, dynamic> json) => Move(
-        id: json['id'] as String,
-        name: json['name'] as String? ?? 'Packing List',
-        from: json['from'] as String? ?? '',
-        to: json['to'] as String? ?? '',
-        date: json['date'] as String? ?? '',
-        halt: json['halt'] as String? ?? '',
-        status: moveStatusFromString(json['status'] as String?),
-        createdAt:
-            json['createdAt'] as int? ?? DateTime.now().millisecondsSinceEpoch,
-        ownerName: json['ownerName'] as String? ?? '',
-        lastEntryAt: json['lastEntryAt'] as int?,
-        lastEditAt: json['lastEditAt'] as int?,
-        importedAt: json['importedAt'] as int?,
-        combinedFrom: json['combinedFrom'] == null
-            ? null
-            : CombinedFrom.fromJson(
-                json['combinedFrom'] as Map<String, dynamic>),
-        boxes: (json['boxes'] as List<dynamic>? ?? [])
-            .map((b) => BoxItem.fromJson(b as Map<String, dynamic>))
-            .toList(),
-        tasks: (json['tasks'] as List<dynamic>? ?? [])
-            .map((t) => TaskItem.fromJson(t as Map<String, dynamic>))
-            .toList(),
-      );
+  factory Move.fromJson(Map<String, dynamic> json) {
+    final categories = (json['taskCategories'] as List<dynamic>?)
+        ?.map((c) => TaskCategory.fromJson(c as Map<String, dynamic>))
+        .toList();
+    return Move(
+      id: json['id'] as String,
+      name: json['name'] as String? ?? 'Packing List',
+      from: json['from'] as String? ?? '',
+      to: json['to'] as String? ?? '',
+      date: json['date'] as String? ?? '',
+      halt: json['halt'] as String? ?? '',
+      status: moveStatusFromString(json['status'] as String?),
+      createdAt:
+          json['createdAt'] as int? ?? DateTime.now().millisecondsSinceEpoch,
+      ownerName: json['ownerName'] as String? ?? '',
+      lastEntryAt: json['lastEntryAt'] as int?,
+      lastEditAt: json['lastEditAt'] as int?,
+      importedAt: json['importedAt'] as int?,
+      combinedFrom: json['combinedFrom'] == null
+          ? null
+          : CombinedFrom.fromJson(json['combinedFrom'] as Map<String, dynamic>),
+      boxes: (json['boxes'] as List<dynamic>? ?? [])
+          .map((b) => BoxItem.fromJson(b as Map<String, dynamic>))
+          .toList(),
+      tasks: (json['tasks'] as List<dynamic>? ?? [])
+          .map((t) => TaskItem.fromJson(t as Map<String, dynamic>))
+          .toList(),
+      // Older/imported data from before categories were editable has no
+      // taskCategories field — fall back to the original before/day/after.
+      taskCategories:
+          (categories != null && categories.isNotEmpty) ? categories : defaultTaskCategories(),
+    );
+  }
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -179,5 +196,6 @@ class Move {
         'combinedFrom': combinedFrom?.toJson(),
         'boxes': boxes.map((b) => b.toJson()).toList(),
         'tasks': tasks.map((t) => t.toJson()).toList(),
+        'taskCategories': taskCategories.map((c) => c.toJson()).toList(),
       };
 }

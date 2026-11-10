@@ -211,4 +211,50 @@ void main() {
       expect(await reloadedFile.exists(), true);
     });
   });
+
+  group('task categories', () {
+    test('a new move starts with the three default categories', () {
+      final names = state.activeMove.taskCategories.map((c) => c.name).toList();
+      expect(names, ['Before moving day', 'Moving day', 'After moving in']);
+    });
+
+    test('addTaskCategory appends a new category', () async {
+      await state.addTaskCategory('Pets');
+      expect(state.activeMove.taskCategories.map((c) => c.name), contains('Pets'));
+    });
+
+    test('renameTaskCategory updates its name without changing its id', () async {
+      final cat = state.activeMove.taskCategories.first;
+      await state.renameTaskCategory(cat.id, 'Before the big day');
+      expect(state.activeMove.taskCategories.first.id, cat.id);
+      expect(state.activeMove.taskCategories.first.name, 'Before the big day');
+    });
+
+    test('deleteTaskCategory reassigns its tasks to the first remaining category',
+        () async {
+      final before = state.activeMove.taskCategories[0];
+      final day = state.activeMove.taskCategories[1];
+      await state.addTask('Feed the cat', before.id);
+      final ok = await state.deleteTaskCategory(before.id);
+
+      expect(ok, true);
+      expect(state.activeMove.taskCategories.any((c) => c.id == before.id), false);
+      final movedTask =
+          state.activeMove.tasks.firstWhere((t) => t.text == 'Feed the cat');
+      expect(movedTask.cat, day.id);
+    });
+
+    test("can't delete the only remaining category", () async {
+      final cats = [...state.activeMove.taskCategories];
+      for (final cat in cats.skip(1)) {
+        await state.deleteTaskCategory(cat.id);
+      }
+      expect(state.activeMove.taskCategories, hasLength(1));
+
+      final ok = await state.deleteTaskCategory(state.activeMove.taskCategories.first.id);
+
+      expect(ok, false);
+      expect(state.activeMove.taskCategories, hasLength(1));
+    });
+  });
 }
