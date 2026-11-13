@@ -7,7 +7,10 @@ plugins {
 
 android {
     namespace = "com.skeptonic.packing_manifest"
-    compileSdk = flutter.compileSdkVersion
+    // mobile_scanner's androidx.camera dependencies require compileSdk 36,
+    // one higher than Flutter's current default (35). Compiling against a
+    // higher SDK is backward-compatible.
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
