@@ -1,19 +1,20 @@
 # Handover
 
-## Status: feature-complete, CI green (analyze + 59 tests + debug & release APK builds)
+## Status: feature-complete, CI green (analyze + 59 tests + release APK build)
 
 Built across one continuous session plus a round of usability feedback
 from R. Everything in the original spec
 (`packing-manifest-flutter-prompt-v1_0.md`) is implemented, plus the
 follow-up requests below. CI is green end-to-end: `flutter analyze
---fatal-warnings`, the full 52-test suite, and both `flutter build apk
---debug` and `--release` pass, with both APKs up as build artifacts (see
-the latest successful run on the `ccr-56426835-u6z7o1` branch —
-**packing-manifest-release-apk** is the one to actually install; the
-debug one is kept only as a build-sanity check). This container itself
-had no Android SDK, so the APK builds were only ever exercised through
-CI, not locally — see "What the next session should check first" below
-for what that still doesn't cover.
+--fatal-warnings`, the full test suite, and `flutter build apk --release`
+pass, with the release APK up as a build artifact (see the latest
+successful run on the `ccr-56426835-u6z7o1` branch —
+**packing-manifest-release-apk** is the one to install; a separate debug
+build was dropped from CI since it was never the one anyone installed and
+only cost build time/artifact storage for a redundant signal). This
+container itself had no Android SDK, so the APK build was only ever
+exercised through CI, not locally — see "What the next session should
+check first" below for what that still doesn't cover.
 
 ## Follow-up requests addressed after the initial build
 
@@ -68,8 +69,7 @@ for what that still doesn't cover.
   - `version: 1.0.0+1` in `pubspec.yaml`.
   - GitHub Actions CI (`.github/workflows/ci.yml`): pinned Flutter
     3.27.1, `pub get` → `analyze --fatal-warnings` → `test
-    --concurrency=1` → `build apk --debug` → `build apk --release` →
-    upload both as artifacts.
+    --concurrency=1` → `build apk --release` → upload as an artifact.
 
 ## Verified in this session
 

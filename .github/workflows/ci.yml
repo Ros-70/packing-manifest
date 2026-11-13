@@ -35,22 +35,11 @@ jobs:
         # files concurrently races that global and causes spurious failures.
         run: flutter test --concurrency=1
 
-      - name: flutter build apk --debug
-        run: flutter build apk --debug
-
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: packing-manifest-debug-apk
-          path: build/app/outputs/flutter-apk/app-debug.apk
-          if-no-files-found: error
-          # Short retention — this repo's free Actions storage quota is
-          # small, and old debug APKs pile up fast otherwise. The debug
-          # build is only a build-sanity check; it's never the one to
-          # actually install.
-          retention-days: 3
-
-      # Release build: optimized and smaller than the debug build above.
+      # Release build only — a debug build was dropped (it was never the
+      # one installed, and building it too cost CI time and artifact
+      # storage for a redundant signal: the same source and Gradle config
+      # compile either way, so a debug-mode-specific issue the release
+      # build wouldn't also catch is rare).
       # Signed with the project's debug key (android/app/build.gradle),
       # which is fine for installing on your own phone by sideloading —
       # this app isn't published on the Play Store, which is the only
