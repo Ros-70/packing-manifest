@@ -44,6 +44,11 @@ jobs:
           name: packing-manifest-debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
+          # Short retention — this repo's free Actions storage quota is
+          # small, and old debug APKs pile up fast otherwise. The debug
+          # build is only a build-sanity check; it's never the one to
+          # actually install.
+          retention-days: 3
 
       # Release build: optimized and smaller than the debug build above.
       # Signed with the project's debug key (android/app/build.gradle),
@@ -59,3 +64,7 @@ jobs:
           name: packing-manifest-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
+          # Short retention — see the debug APK step above. Download
+          # the APK you want to keep; don't rely on this artifact
+          # staying around long-term.
+          retention-days: 14
