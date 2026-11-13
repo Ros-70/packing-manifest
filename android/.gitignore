@@ -11,3 +11,7 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+# Exception: app/debug.keystore is a throwaway debug key, committed on
+# purpose so every build (local or CI) signs with the same key and
+# release APKs can be installed as updates over each other.
+!app/debug.keystore
