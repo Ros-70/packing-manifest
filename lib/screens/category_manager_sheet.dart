@@ -39,8 +39,9 @@ class _CategoryManagerSheetState extends State<_CategoryManagerSheet> {
       return;
     }
     await context.read<AppState>().addTaskCategory(name);
+    if (!mounted) return;
     _newCatController.clear();
-    if (mounted) showToast(context, 'Category added');
+    showToast(context, 'Category added');
   }
 
   Future<void> _renameCategory(TaskCategory cat) async {

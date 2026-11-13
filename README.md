@@ -12,13 +12,18 @@ Five tabs — **Boxes**, **Tasks**, **Labels**, **Manifest**, and **Moves**
 **Trash** and **Backup & merge** live). Tap the ❓ icon, top-left, for an
 in-app guide in plain language.
 
+Every box's QR code is **encrypted** — a generic QR scanner app just sees
+unreadable text, not the contents. Only this app's own scanner (Labels
+tab → "📷 Scan a box's QR code") can read one back, so a mover or anyone
+else who finds a box can't snoop on what's inside it.
+
 ## What it needs permission for
 
-The app only ever asks for one thing: **camera and photo access**, the
-first time you add a photo to a box. You'll see a one-sentence explanation
-the first time this comes up. Nothing else — no account, no sign-in, no
-internet connection, no analytics or crash reporting. Everything you enter
-stays on your phone, in your phone's own storage.
+The app only ever asks for one thing: **camera access**, the first time
+you add a photo to a box or use the QR scanner. You'll see a one-sentence
+explanation the first time each comes up. Nothing else — no account, no
+sign-in, no internet connection, no analytics or crash reporting.
+Everything you enter stays on your phone, in your phone's own storage.
 
 ## Building it yourself
 

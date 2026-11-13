@@ -94,6 +94,14 @@ class AppState extends ChangeNotifier {
     await _persist();
   }
 
+  bool get scanExplainerShown => _data.scanExplainerShown;
+
+  Future<void> markScanExplainerShown() async {
+    if (_data.scanExplainerShown) return;
+    _data.scanExplainerShown = true;
+    await _persist();
+  }
+
   // ===================== Theme =====================
   Future<void> toggleTheme() async {
     _data.theme =

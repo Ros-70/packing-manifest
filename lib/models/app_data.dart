@@ -19,12 +19,16 @@ class AppData {
   /// shows on the very first photo add.
   bool photoExplainerShown;
 
+  /// Same idea, for the first time the in-app QR scanner is opened.
+  bool scanExplainerShown;
+
   AppData({
     this.theme = AppTheme.light,
     this.activeMoveId,
     List<Move>? moves,
     Trash? trash,
     this.photoExplainerShown = false,
+    this.scanExplainerShown = false,
   })  : moves = moves ?? [],
         trash = trash ?? Trash.empty();
 
@@ -49,6 +53,7 @@ class AppData {
           .toList(),
       trash: Trash.fromJson(json['trash'] as Map<String, dynamic>?),
       photoExplainerShown: json['photoExplainerShown'] as bool? ?? false,
+      scanExplainerShown: json['scanExplainerShown'] as bool? ?? false,
     );
     data._migrate();
     return data;
@@ -73,5 +78,6 @@ class AppData {
         'moves': moves.map((m) => m.toJson()).toList(),
         'trash': trash.toJson(),
         'photoExplainerShown': photoExplainerShown,
+        'scanExplainerShown': scanExplainerShown,
       };
 }

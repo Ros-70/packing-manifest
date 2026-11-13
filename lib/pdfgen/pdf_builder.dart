@@ -3,6 +3,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../engine/engine.dart';
+import '../engine/qr_crypto.dart';
 import '../models/box_item.dart';
 import '../models/move.dart';
 
@@ -58,7 +59,7 @@ pw.Widget _labelCell(Move move, BoxItem b) {
       children: [
         pw.BarcodeWidget(
           barcode: Barcode.qrCode(),
-          data: qrTextForBox(move, b),
+          data: encryptQrPayload(qrTextForBox(move, b)),
           width: 56,
           height: 56,
         ),

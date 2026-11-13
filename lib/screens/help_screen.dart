@@ -42,11 +42,15 @@ class HelpScreen extends StatelessWidget {
           ),
           _Section(
             title: '🏷️ Labels tab',
-            body: 'One printable label per box, each with a QR code. Scan '
-                "that code with any phone's camera later to see that box's "
-                'contents again — handy once boxes are stacked and you '
-                'can\'t read the sticker. Tap "Print all labels" to print '
-                'them all at once.',
+            body: 'One printable label per box, each with a QR code. Tap '
+                '"Print all labels" to print them all at once. These QR '
+                'codes are encrypted, on purpose — a generic QR scanner app '
+                "can't read what's inside a box from its sticker, so a "
+                "mover or anyone else can't snoop on your things. To "
+                'actually read one later (handy once boxes are stacked and '
+                "you can't read the sticker), tap \"Scan a box's QR code\" "
+                "on this same tab — that opens this app's own scanner, "
+                'which is the only thing that can decrypt it.',
           ),
           _Section(
             title: '📋 Manifest tab',

@@ -4,12 +4,14 @@ import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../engine/engine.dart';
+import '../engine/qr_crypto.dart';
 import '../models/box_item.dart';
 import '../pdfgen/pdf_builder.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
 import '../widgets/locked_move_banner.dart';
 import '../widgets/toast.dart';
+import 'scan_box_sheet.dart';
 
 class LabelsTab extends StatelessWidget {
   const LabelsTab({super.key});
@@ -40,7 +42,10 @@ class LabelsTab extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 'One label per box — box number, destination room, and a scannable '
-                'QR code linking to that box\'s full contents. Print and stick one on each carton.',
+                "QR code linking to that box's full contents. Print and stick one on each carton. "
+                "The code is encrypted, so only this app's own scanner can read it back — a "
+                "generic QR scanner app just sees unreadable text, to keep your things safe from "
+                'prying eyes.',
                 style: TextStyle(fontSize: 12, color: c.sub),
               ),
               const SizedBox(height: 10),
@@ -54,6 +59,15 @@ class LabelsTab extends StatelessWidget {
                             onLayout: (format) => buildLabelsPdf(mv).save(),
                           ),
                   child: const Text('🖨️ Print all labels'),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: c.chip, foregroundColor: c.ink),
+                  onPressed: () => showScanBoxSheet(context),
+                  child: const Text("📷 Scan a box's QR code"),
                 ),
               ),
             ],
@@ -106,7 +120,11 @@ class _LabelCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          QrImageView(data: qrTextForBox(move, box), size: 84, backgroundColor: Colors.white),
+          QrImageView(
+            data: encryptQrPayload(qrTextForBox(move, box)),
+            size: 84,
+            backgroundColor: Colors.white,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(

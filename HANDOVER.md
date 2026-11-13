@@ -1,6 +1,6 @@
 # Handover
 
-## Status: feature-complete, CI green (analyze + 52 tests + debug & release APK builds)
+## Status: feature-complete, CI green (analyze + 59 tests + debug & release APK builds)
 
 Built across one continuous session plus a round of usability feedback
 from R. Everything in the original spec
@@ -33,6 +33,13 @@ for what that still doesn't cover.
 - Fixed the Android app label, which was showing the raw project id
   ("packing_manifest") instead of "Packing Manifest".
 - CI now also builds and uploads a release APK alongside the debug one.
+- Box QR codes are now encrypted (AES-256-CTR + HMAC-SHA256, fixed
+  app-embedded key — see DECISIONS.md for why a fixed key rather than a
+  user passphrase, discussed with R first) so a generic QR scanner app
+  can no longer read a box's contents off its sticker — only this app's
+  own new in-app scanner (Labels tab → "📷 Scan a box's QR code") can.
+  No labels had been printed yet, so there's no legacy-format fallback:
+  every QR this app generates is encrypted, unconditionally.
 
 ## What's done
 

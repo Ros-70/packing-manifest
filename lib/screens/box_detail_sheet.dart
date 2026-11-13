@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../engine/engine.dart';
+import '../engine/qr_crypto.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
 import '../widgets/box_chips.dart';
@@ -35,7 +36,7 @@ class BoxDetailSheet extends StatelessWidget {
     }
     final b = box.first;
     final rt = routeText(b.from, b.to);
-    final qrText = qrTextForBox(mv, b);
+    final qrText = encryptQrPayload(qrTextForBox(mv, b));
 
     return Scaffold(
       appBar: AppBar(
@@ -63,7 +64,9 @@ class BoxDetailSheet extends StatelessWidget {
                 SizedBox(
                   width: 260,
                   child: Text(
-                    "Scan to see this box's full contents — handy once boxes are stacked and unlabeled.",
+                    "Scan with Packing Manifest's own scanner (Labels tab) to see this box's "
+                    'contents again — handy once boxes are stacked and unlabeled. This code is '
+                    "encrypted, so a generic QR scanner app can't read it.",
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 11, color: c.sub),
                   ),
