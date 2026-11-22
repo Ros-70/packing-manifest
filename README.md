@@ -32,13 +32,17 @@ is pinned to Flutter 3.27.1 — see `.github/workflows/ci.yml`).
 
 ```
 flutter pub get
-flutter build apk --release
+flutter build apk --release --split-per-abi
 ```
 
-The built APK lands at `build/app/outputs/flutter-apk/app-release.apk` —
-copy it to your phone and tap it to install (you'll need to allow "install
-from unknown sources" for whichever app you used to copy the file over,
-since this isn't published on the Play Store).
+`--split-per-abi` produces one smaller APK per CPU architecture instead
+of a single "universal" one 3-4x the size with every architecture
+bundled in. The one that lands at
+`build/app/outputs/flutter-apk/app-arm64-v8a-release.apk` is the one to
+use — virtually every Android phone from the last several years is
+arm64. Copy it to your phone and tap it to install (you'll need to
+allow "install from unknown sources" for whichever app you used to copy
+the file over, since this isn't published on the Play Store).
 
 ## Getting the latest build without installing anything
 
@@ -47,8 +51,11 @@ Every push to this repository runs automatically in GitHub Actions
 
 1. Open the **Actions** tab on this repository on GitHub.
 2. Click the latest green **CI** run.
-3. Scroll down to **Artifacts** and download **packing-manifest-release-apk**.
-4. Unzip it, copy `app-release.apk` to your phone, and tap it to install.
+3. Scroll down to **Artifacts** and download **packing-manifest-release-apk**
+   (that's the arm64 build — use this one unless your phone is an old
+   32-bit device, in which case use
+   **packing-manifest-release-apk-armv7-older-devices** instead).
+4. Unzip it, copy the `.apk` file to your phone, and tap it to install.
 
 ## Project layout
 

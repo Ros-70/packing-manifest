@@ -44,16 +44,28 @@ jobs:
       # which is fine for installing on your own phone by sideloading —
       # this app isn't published on the Play Store, which is the only
       # case a "real" signing key would matter for.
-      - name: flutter build apk --release
-        run: flutter build apk --release
+      #
+      # --split-per-abi: without it, Flutter bundles native code for every
+      # CPU architecture (arm64, armv7, x86_64) into one "universal" APK,
+      # which is roughly 3-4x bigger than any single phone actually needs.
+      # Splitting produces one small APK per architecture instead.
+      - name: flutter build apk --release --split-per-abi
+        run: flutter build apk --release --split-per-abi
 
-      - name: Upload release APK
+      - name: Upload release APK (arm64 — virtually all modern phones)
         uses: actions/upload-artifact@v4
         with:
           name: packing-manifest-release-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
           if-no-files-found: error
-          # Short retention — see the debug APK step above. Download
-          # the APK you want to keep; don't rely on this artifact
-          # staying around long-term.
+          # Short retention — download the APK you want to keep; don't
+          # rely on this artifact staying around long-term.
+          retention-days: 14
+
+      - name: Upload release APK (armv7 — older 32-bit phones only)
+        uses: actions/upload-artifact@v4
+        with:
+          name: packing-manifest-release-apk-armv7-older-devices
+          path: build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
+          if-no-files-found: error
           retention-days: 14
