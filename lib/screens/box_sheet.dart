@@ -204,6 +204,15 @@ class _BoxSheetState extends State<BoxSheet> {
           TextField(
             controller: _contents,
             maxLines: 3,
+            // Autocorrect/suggestions keep the word under the cursor in a
+            // "composing" state; tapping between comma-separated items to
+            // place the cursor lands inside that composing region, and the
+            // keyboard treats the tap as "replace this whole word" instead
+            // of a plain cursor move — it looks like random word/line
+            // selection. Short item lists don't need spelling suggestions
+            // anyway, so turning both off avoids the problem entirely.
+            autocorrect: false,
+            enableSuggestions: false,
             decoration: InputDecoration(
               hintText: isItem
                   ? 'e.g. Hero cycle, red, helmet strapped to frame'
@@ -259,6 +268,9 @@ class _BoxSheetState extends State<BoxSheet> {
             TextField(
               controller: _haltNotes,
               maxLines: 2,
+              // See the Contents field above for why these are off.
+              autocorrect: false,
+              enableSuggestions: false,
               decoration: const InputDecoration(
                 hintText: 'e.g. Winter clothes, spare bedsheets',
               ),
