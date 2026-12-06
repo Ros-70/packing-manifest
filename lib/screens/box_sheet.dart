@@ -40,6 +40,7 @@ class _BoxSheetState extends State<BoxSheet> {
   bool _halt = false;
   bool _haltDone = false;
   bool _arrived = false;
+  bool _mothballs = false;
 
   bool get _isEditing => widget.boxId != null;
   BoxItem? _original;
@@ -66,6 +67,7 @@ class _BoxSheetState extends State<BoxSheet> {
     _halt = existing?.haltStop ?? false;
     _haltDone = existing?.haltDone ?? false;
     _arrived = existing?.arrived ?? false;
+    _mothballs = existing?.mothballs ?? false;
   }
 
   @override
@@ -118,6 +120,7 @@ class _BoxSheetState extends State<BoxSheet> {
       haltNotes: _halt ? _haltNotes.text.trim() : '',
       haltDone: _halt ? _haltDone : false,
       arrived: _arrived,
+      mothballs: _mothballs,
       photos: _photos,
       sourceOwner: _original?.sourceOwner,
     );
@@ -256,6 +259,11 @@ class _BoxSheetState extends State<BoxSheet> {
             label: '📦 Packed',
             value: _packed,
             onChanged: (v) => setState(() => _packed = v),
+          ),
+          _ToggleFlag(
+            label: '🛡️ Mothballs added',
+            value: _mothballs,
+            onChanged: (v) => setState(() => _mothballs = v),
           ),
           _ToggleFlag(
             label: '⏸ Stops at interim halt (partial unpack)',

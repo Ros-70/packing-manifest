@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 
-enum ChipKind { neutral, fragile, essential, packed, halt, haltDone, noSticker, item }
+enum ChipKind { neutral, fragile, essential, packed, halt, haltDone, noSticker, item, mothballs }
 
 /// The small pill-shaped status chip used on box rows, labels, and the box
 /// detail view — mirrors the prototype's `.chip` / `.chip.on-*` classes.
@@ -42,6 +42,10 @@ class StatusChip extends StatelessWidget {
       case ChipKind.item:
         bg = c.accentSoft;
         fg = c.accent;
+        break;
+      case ChipKind.mothballs:
+        bg = c.goodSoft;
+        fg = c.good;
         break;
       case ChipKind.neutral:
         break;

@@ -48,6 +48,7 @@ String qrTextForBox(Move move, BoxItem box) {
         : 'FRAGILE - NO STICKER YET');
   }
   if (box.essential) lines.add('ESSENTIALS BOX');
+  if (box.mothballs) lines.add('MOTHBALLS ADDED');
   if (box.haltStop) {
     lines.add(box.haltDone
         ? 'Repacked at halt'
@@ -120,6 +121,7 @@ String manifestAsText(Move move) {
       flags.add(b.fragileSticker ? 'FRAGILE' : 'FRAGILE - NO STICKER YET');
     }
     if (b.essential) flags.add('ESSENTIALS');
+    if (b.mothballs) flags.add('MOTHBALLS');
     if (b.haltStop) flags.add(b.haltDone ? 'REPACKED AT HALT' : 'OPEN AT HALT');
     final rt = routeText(b.from, b.to);
     final kindLabel = b.kind == BoxKind.item ? 'Item' : 'Box';

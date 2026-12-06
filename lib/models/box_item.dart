@@ -22,6 +22,7 @@ class BoxItem {
   final String haltNotes;
   final bool haltDone;
   final bool arrived;
+  final bool mothballs;
   final List<BoxPhoto> photos;
   final String? sourceOwner;
 
@@ -40,6 +41,7 @@ class BoxItem {
     this.haltNotes = '',
     this.haltDone = false,
     this.arrived = false,
+    this.mothballs = false,
     List<BoxPhoto>? photos,
     this.sourceOwner,
   }) : photos = photos ?? [];
@@ -58,6 +60,7 @@ class BoxItem {
     String? haltNotes,
     bool? haltDone,
     bool? arrived,
+    bool? mothballs,
     List<BoxPhoto>? photos,
     String? sourceOwner,
   }) {
@@ -76,6 +79,7 @@ class BoxItem {
       haltNotes: haltNotes ?? this.haltNotes,
       haltDone: haltDone ?? this.haltDone,
       arrived: arrived ?? this.arrived,
+      mothballs: mothballs ?? this.mothballs,
       photos: photos ?? this.photos,
       sourceOwner: sourceOwner ?? this.sourceOwner,
     );
@@ -96,6 +100,7 @@ class BoxItem {
         haltNotes: haltNotes,
         haltDone: haltDone,
         arrived: arrived,
+        mothballs: mothballs,
         photos: photos,
         sourceOwner: sourceOwner,
       );
@@ -115,6 +120,7 @@ class BoxItem {
         haltNotes: json['haltNotes'] as String? ?? '',
         haltDone: json['haltDone'] as bool? ?? false,
         arrived: json['arrived'] as bool? ?? false,
+        mothballs: json['mothballs'] as bool? ?? false,
         photos: (json['photos'] as List<dynamic>? ?? [])
             .map((p) => BoxPhoto.fromJson(p as Map<String, dynamic>))
             .toList(),
@@ -136,6 +142,7 @@ class BoxItem {
         'haltNotes': haltNotes,
         'haltDone': haltDone,
         'arrived': arrived,
+        'mothballs': mothballs,
         'photos': photos.map((p) => p.toJson()).toList(),
         if (sourceOwner != null) 'sourceOwner': sourceOwner,
       };

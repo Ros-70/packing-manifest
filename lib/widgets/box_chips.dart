@@ -24,6 +24,9 @@ List<Widget> boxStatusChips(BoxItem b, {bool includePhotoCount = false}) {
   if (b.essential) {
     chips.add(const StatusChip(label: '⭐ Essentials', kind: ChipKind.essential));
   }
+  if (b.mothballs) {
+    chips.add(const StatusChip(label: '🛡️ Mothballs added', kind: ChipKind.mothballs));
+  }
   if (b.haltStop) {
     chips.add(StatusChip(
       label: b.haltDone ? '↺ Repacked at halt' : '⏸ Open at halt',

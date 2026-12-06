@@ -89,6 +89,18 @@ void main() {
       final box = BoxItem(id: '1', number: 'K-3', kind: BoxKind.item);
       expect(qrTextForBox(move, box), contains('Item #K-3'));
     });
+
+    test('includes a mothballs flag when set', () {
+      final move = Move.fresh('Move');
+      final box = BoxItem(id: '1', number: '1', mothballs: true);
+      expect(qrTextForBox(move, box), contains('MOTHBALLS ADDED'));
+    });
+
+    test('omits the mothballs flag when not set', () {
+      final move = Move.fresh('Move');
+      final box = BoxItem(id: '1', number: '1');
+      expect(qrTextForBox(move, box), isNot(contains('MOTHBALLS')));
+    });
   });
 
   group('manifestAsText', () {
@@ -114,6 +126,12 @@ void main() {
       expect(idx2, greaterThan(idx1));
       expect(text, contains('[FRAGILE]'));
       expect(text, contains('[ESSENTIALS]'));
+    });
+
+    test('includes a MOTHBALLS flag for boxes with it set', () {
+      final move = Move.fresh('Move');
+      move.boxes.add(BoxItem(id: '1', number: '1', mothballs: true));
+      expect(manifestAsText(move), contains('[MOTHBALLS]'));
     });
   });
 
