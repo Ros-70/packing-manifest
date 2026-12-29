@@ -8,7 +8,7 @@ import '../theme/app_colors.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/toast.dart';
 import 'backup_screen.dart';
-import 'new_move_sheet.dart';
+import 'move_sheet.dart';
 import 'trash_screen.dart';
 
 /// The Moves tab — lists every move, and is also the home for the
@@ -30,7 +30,7 @@ class MovesTab extends StatelessWidget {
         const SizedBox(height: 4),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: c.accent, foregroundColor: c.accentInk),
-          onPressed: () => showNewMoveSheet(context),
+          onPressed: () => showMoveSheet(context),
           child: const Text('+ Start a new move'),
         ),
         const SizedBox(height: 10),
@@ -58,46 +58,6 @@ class MovesTab extends StatelessWidget {
       ],
     );
   }
-}
-
-Future<void> _showRenameDialog(BuildContext context, Move move) async {
-  final appState = context.read<AppState>();
-  final controller = TextEditingController(text: move.name);
-  final c = context.colors;
-  await showDialog<void>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: const Text('Rename this move'),
-      content: TextField(
-        controller: controller,
-        autofocus: true,
-        decoration: const InputDecoration(hintText: 'Move name'),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: c.accent, foregroundColor: c.accentInk),
-          onPressed: () async {
-            final newName = controller.text.trim();
-            if (newName.isEmpty) {
-              Navigator.of(ctx).pop();
-              return;
-            }
-            // Rename (the real dart:io write) first, pop after — mirrors
-            // the Add/Edit Box sheet's Save button, which the same async-
-            // gap-before-pop ordering works reliably for.
-            await appState.renameMove(move.id, newName);
-            if (ctx.mounted) Navigator.of(ctx).pop();
-            if (context.mounted) showToast(context, 'Move renamed');
-          },
-          child: const Text('Save'),
-        ),
-      ],
-    ),
-  );
 }
 
 class _MoveCard extends StatelessWidget {
@@ -141,7 +101,7 @@ class _MoveCard extends StatelessWidget {
                         ),
                         InkWell(
                           borderRadius: BorderRadius.circular(6),
-                          onTap: () => _showRenameDialog(context, move),
+                          onTap: () => showMoveSheet(context, editing: move),
                           child: Padding(
                             padding: const EdgeInsets.all(4),
                             child: Icon(Icons.edit_outlined, size: 15, color: c.sub),

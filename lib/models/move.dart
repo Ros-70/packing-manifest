@@ -105,7 +105,7 @@ class Move {
       lastEditAt: lastEditAt,
       importedAt: importedAt,
       combinedFrom: combinedFrom,
-      boxes: boxes.map((b) => b.withId(uid())).toList(),
+      boxes: boxes.map((b) => b.copyWithFreshId()).toList(),
       tasks: tasks
           .map((t) => t.withId(uid()))
           .toList(),

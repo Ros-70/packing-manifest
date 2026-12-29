@@ -8,6 +8,9 @@ import 'status_chip.dart';
 /// markup in renderBoxes/openBoxDetail/renderManifest.
 List<Widget> boxStatusChips(BoxItem b, {bool includePhotoCount = false}) {
   final chips = <Widget>[];
+  if (b.sourceOwner != null) {
+    chips.add(StatusChip(label: '👤 ${b.sourceOwner}'));
+  }
   if (b.kind == BoxKind.item) {
     chips.add(const StatusChip(label: '🚲 Item', kind: ChipKind.item));
   }

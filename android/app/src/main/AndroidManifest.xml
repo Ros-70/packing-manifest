@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Fully offline app: no INTERNET permission is requested. The only
          permission this app needs is the device camera, for attaching
          photos to a box (requirement 2) — image_picker's gallery picker
@@ -6,10 +7,16 @@
          permission of its own on modern Android versions. -->
     <uses-permission android:name="android.permission.CAMERA"/>
 
+    <!-- The QR scanner's library (ML Kit) asks for internet access to send
+         usage statistics to Google. Scanning itself works offline, so the
+         request is struck out here; CI checks that it stays out. -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove"/>
+
     <application
         android:label="Packing Manifest"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false">
         <activity
             android:name=".MainActivity"
             android:exported="true"

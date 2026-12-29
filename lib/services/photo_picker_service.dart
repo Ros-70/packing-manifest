@@ -1,5 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
 import '../models/photo.dart';
@@ -87,6 +91,18 @@ Future<List<BoxPhoto>> pickAndStorePhotos(BuildContext context) async {
       // Skip any image that fails to read/compress rather than aborting
       // the whole batch.
     }
+    await _deleteTemporaryCopy(file.path);
   }
   return result;
+}
+
+/// The picker hands over a full-size temporary copy. Only ever deletes from
+/// the app's own temporary folder, never the original in the gallery.
+Future<void> _deleteTemporaryCopy(String path) async {
+  try {
+    final temp = await getTemporaryDirectory();
+    if (p.isWithin(temp.path, path)) await File(path).delete();
+  } catch (_) {
+    // Android clears the temporary folder itself sooner or later.
+  }
 }

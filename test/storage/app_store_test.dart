@@ -94,7 +94,7 @@ void main() {
 
   test('overlapping saves all land, in order', () async {
     final saves = [
-      for (var i = 0; i < 50; i++) state.renameMove(state.activeMove.id, 'n$i'),
+      for (var i = 0; i < 50; i++) state.updateMoveDetails(state.activeMove.id, name: 'n$i'),
     ];
     await Future.wait(saves);
     expect((await relaunch()).activeMove.name, 'n49');

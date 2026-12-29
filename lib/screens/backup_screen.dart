@@ -24,7 +24,12 @@ class BackupScreen extends StatelessWidget {
     final dir = await getTemporaryDirectory();
     final file = File('${dir.path}/$filename');
     await file.writeAsString(const JsonEncoder.withIndent('  ').convert(payload));
-    await Share.shareXFiles([XFile(file.path)], text: filename);
+    try {
+      await Share.shareXFiles([XFile(file.path)], text: filename);
+    } finally {
+      // The share sheet works from its own copy; this one holds every photo.
+      if (await file.exists()) await file.delete();
+    }
   }
 
   String _slug(String s) => s.replaceAll(RegExp(r'[^a-z0-9]+', caseSensitive: false), '-');
@@ -198,6 +203,19 @@ class _SafetyCopies extends StatelessWidget {
                         style: FilledButton.styleFrom(backgroundColor: c.chip, foregroundColor: c.ink),
                         onPressed: () => handleImportPayload(context, copy.payload),
                         child: const Text('Restore'),
+                      ),
+                      IconButton(
+                        tooltip: 'Delete this safety copy',
+                        icon: Icon(Icons.delete_outline, color: c.danger),
+                        onPressed: () => showConfirmDialog(
+                          context,
+                          title: 'Delete this safety copy?',
+                          message: 'It will be erased for good, along with any '
+                              'photos that only it still uses. Your current '
+                              'lists are not affected.',
+                          confirmLabel: 'Delete safety copy',
+                          onConfirm: () => state.deleteSafetyCopy(copy),
+                        ),
                       ),
                     ],
                   ),

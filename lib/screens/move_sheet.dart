@@ -1,33 +1,36 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../models/move.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
 import '../widgets/toast.dart';
 
-Future<void> showNewMoveSheet(BuildContext context) {
+/// Starts a new move, or changes the details of [editing].
+Future<void> showMoveSheet(BuildContext context, {Move? editing}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => const _NewMoveSheet(),
+    builder: (_) => _MoveSheet(editing: editing),
   );
 }
 
-class _NewMoveSheet extends StatefulWidget {
-  const _NewMoveSheet();
+class _MoveSheet extends StatefulWidget {
+  final Move? editing;
+  const _MoveSheet({this.editing});
 
   @override
-  State<_NewMoveSheet> createState() => _NewMoveSheetState();
+  State<_MoveSheet> createState() => _MoveSheetState();
 }
 
-class _NewMoveSheetState extends State<_NewMoveSheet> {
-  final _name = TextEditingController();
-  final _owner = TextEditingController();
-  final _from = TextEditingController();
-  final _to = TextEditingController();
-  final _halt = TextEditingController();
-  final _date = TextEditingController();
+class _MoveSheetState extends State<_MoveSheet> {
+  late final _name = TextEditingController(text: widget.editing?.name);
+  late final _owner = TextEditingController(text: widget.editing?.ownerName);
+  late final _from = TextEditingController(text: widget.editing?.from);
+  late final _to = TextEditingController(text: widget.editing?.to);
+  late final _halt = TextEditingController(text: widget.editing?.halt);
+  late final _date = TextEditingController(text: widget.editing?.date);
 
   @override
   void dispose() {
@@ -41,30 +44,48 @@ class _NewMoveSheetState extends State<_NewMoveSheet> {
   }
 
   Future<void> _pickDate() async {
+    final first = DateTime(2000), last = DateTime(2100);
+    final current = DateTime.tryParse(_date.text);
     final picked = await showDatePicker(
       context: context,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
-      initialDate: DateTime.now(),
+      firstDate: first,
+      lastDate: last,
+      initialDate:
+          current != null && current.isAfter(first) && current.isBefore(last)
+              ? current
+              : DateTime.now(),
     );
-    if (picked != null) {
-      _date.text = picked.toIso8601String().split('T').first;
+    if (picked != null && mounted) {
+      setState(() => _date.text = picked.toIso8601String().split('T').first);
     }
   }
 
   Future<void> _save() async {
-    final name = _name.text.trim().isEmpty ? 'New move' : _name.text.trim();
-    await context.read<AppState>().createMove(
-          name: name,
-          from: _from.text.trim(),
-          to: _to.text.trim(),
-          date: _date.text.trim(),
-          halt: _halt.text.trim(),
-          ownerName: _owner.text.trim(),
-        );
+    final state = context.read<AppState>();
+    final editing = widget.editing;
+    if (editing != null) {
+      await state.updateMoveDetails(
+        editing.id,
+        name: _name.text,
+        from: _from.text.trim(),
+        to: _to.text.trim(),
+        date: _date.text.trim(),
+        halt: _halt.text.trim(),
+        ownerName: _owner.text.trim(),
+      );
+    } else {
+      await state.createMove(
+        name: _name.text.trim().isEmpty ? 'New move' : _name.text.trim(),
+        from: _from.text.trim(),
+        to: _to.text.trim(),
+        date: _date.text.trim(),
+        halt: _halt.text.trim(),
+        ownerName: _owner.text.trim(),
+      );
+    }
     if (!mounted) return;
     Navigator.of(context).pop();
-    showToast(context, 'New move created');
+    showToast(context, editing != null ? 'Move details saved' : 'New move created');
   }
 
   @override
@@ -89,7 +110,8 @@ class _NewMoveSheetState extends State<_NewMoveSheet> {
                   decoration: BoxDecoration(color: c.line, borderRadius: BorderRadius.circular(4)),
                 ),
               ),
-              Text('New move', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c.ink)),
+              Text(widget.editing != null ? 'Move details' : 'New move',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c.ink)),
               const SizedBox(height: 12),
               _Field(label: 'Move name', controller: _name, hint: 'e.g. Delhi → Mumbai, Dec 2026'),
               _Field(label: 'Packed by (your name, optional)', controller: _owner, hint: 'e.g. Rohan'),
@@ -100,11 +122,19 @@ class _NewMoveSheetState extends State<_NewMoveSheet> {
                 onTap: _pickDate,
                 child: _Field(label: 'Move date', controller: _date, hint: 'Tap to pick a date', enabled: false),
               ),
+              if (_date.text.isNotEmpty)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: () => setState(_date.clear),
+                    child: const Text('Clear date'),
+                  ),
+                ),
               const SizedBox(height: 4),
               FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: c.accent, foregroundColor: c.accentInk),
                 onPressed: _save,
-                child: const Text('Create move'),
+                child: Text(widget.editing != null ? 'Save' : 'Create move'),
               ),
               const SizedBox(height: 8),
               FilledButton(

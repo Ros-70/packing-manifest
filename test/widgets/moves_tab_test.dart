@@ -43,7 +43,7 @@ void main() {
     await settle(tester);
     expect(find.text('Packing List'), findsWidgets);
 
-    await runAsyncPersist(tester, () => state.renameMove(state.activeMove.id, 'Direct rename'));
+    await runAsyncPersist(tester, () => state.updateMoveDetails(state.activeMove.id, name: 'Direct rename'));
     await settle(tester);
     await settle(tester);
 
@@ -61,7 +61,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.edit_outlined));
     await settle(tester);
 
-    await tester.enterText(find.widgetWithText(TextField, 'Move name'), 'Our Delhi move');
+    await tester.enterText(find.widgetWithText(TextField, 'Packing List'), 'Our Delhi move');
     await tapAndPersist(tester, find.text('Save'));
 
     expect(state.activeMove.name, 'Our Delhi move');

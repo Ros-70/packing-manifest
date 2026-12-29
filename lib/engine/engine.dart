@@ -76,7 +76,7 @@ List<BoxItem> sortedBoxes(Move move) {
   return list;
 }
 
-enum BoxFilter { all, essential, unpacked, halt, nosticker }
+enum BoxFilter { all, essential, unpacked, notArrived, halt, nosticker }
 
 /// matchesFilter(box, filter) — ported verbatim.
 bool matchesFilter(BoxItem b, BoxFilter filter) {
@@ -85,6 +85,8 @@ bool matchesFilter(BoxItem b, BoxFilter filter) {
       return b.essential;
     case BoxFilter.unpacked:
       return !b.packed;
+    case BoxFilter.notArrived:
+      return !b.arrived;
     case BoxFilter.halt:
       return b.haltStop;
     case BoxFilter.nosticker:
@@ -170,4 +172,18 @@ String nextBoxNumber(Move move) {
     }
   }
   return (max + 1).toString();
+}
+
+bool sameBoxNumber(String a, String b) =>
+    a.trim().toLowerCase() == b.trim().toLowerCase();
+
+/// Every number used by more than one box in [move], in box order.
+List<String> duplicateBoxNumbers(Move move) {
+  final seen = <String>{};
+  final duplicates = <String, String>{};
+  for (final b in sortedBoxes(move)) {
+    final key = b.number.trim().toLowerCase();
+    if (!seen.add(key)) duplicates.putIfAbsent(key, () => b.number);
+  }
+  return duplicates.values.toList();
 }

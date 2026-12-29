@@ -12,6 +12,7 @@ enum LoadRecovery { none, fromPreviousSave, lost }
 
 /// A snapshot taken automatically before a restore or a full wipe.
 class SafetyCopy {
+  final String path;
   final DateTime savedAt;
   final int moveCount;
   final int boxCount;
@@ -20,6 +21,7 @@ class SafetyCopy {
   final Map<String, dynamic> payload;
 
   SafetyCopy({
+    required this.path,
     required this.savedAt,
     required this.moveCount,
     required this.boxCount,
@@ -113,6 +115,28 @@ class AppStore {
     return file.path;
   }
 
+  Future<void> deleteSafetyCopy(SafetyCopy copy) => File(copy.path).delete();
+
+  /// Which of [photoFilenames] can be erased without harming a safety copy.
+  /// None of them while a damaged data file is being kept, because there is
+  /// no telling which photos it needs.
+  Future<List<String>> photosNotInSafetyCopies(
+      Iterable<String> photoFilenames) async {
+    var erasable = photoFilenames.toList();
+    final docs = await getApplicationDocumentsDirectory();
+    await for (final entry in docs.list()) {
+      final name = p.basename(entry.path);
+      if (entry is! File) continue;
+      if (name.startsWith(_damagedPrefix)) return [];
+      if (name.startsWith(_safetyPrefix)) {
+        // Searched as plain text, so that an unreadable copy counts too.
+        final text = latin1.decode(await entry.readAsBytes());
+        erasable = erasable.where((f) => !text.contains(f)).toList();
+      }
+    }
+    return erasable;
+  }
+
   /// Every readable safety copy on this phone, newest first.
   Future<List<SafetyCopy>> listSafetyCopies() async {
     final docs = await getApplicationDocumentsDirectory();
@@ -129,6 +153,7 @@ class AppStore {
         final payload = json.containsKey('db') ? json : wrapBackupPayload(json);
         final data = AppData.fromJson(payload['db'] as Map<String, dynamic>);
         copies.add(SafetyCopy(
+          path: entry.path,
           savedAt: DateTime.fromMillisecondsSinceEpoch(savedAt),
           moveCount: data.moves.length,
           boxCount: data.moves.fold(0, (n, m) => n + m.boxes.length),

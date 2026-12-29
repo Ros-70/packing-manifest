@@ -10,7 +10,7 @@ void main() {
   test('Hindi, the rupee sign and curly quotes survive a scan', () {
     final box = BoxItem(id: 'abc', number: '1', contents: 'रसोई के बर्तन, ₹500, “china” cups 🍽️');
     final scanned = readBoxQr(boxQrPayload(move, box))!;
-    expect(scanned.boxId, 'abc');
+    expect(scanned.qrId, 'abc');
     expect(scanned.text, contains('रसोई के बर्तन, ₹500, “china” cups 🍽️'));
     expect(scanned.text, contains('Delhi → Mumbai'));
   });

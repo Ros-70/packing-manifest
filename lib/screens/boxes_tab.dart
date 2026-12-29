@@ -28,6 +28,7 @@ class _BoxesTabState extends State<BoxesTab> {
     (BoxFilter.all, 'All'),
     (BoxFilter.essential, '⭐ Essentials'),
     (BoxFilter.unpacked, 'Unpacked'),
+    (BoxFilter.notArrived, 'Not arrived'),
     (BoxFilter.halt, '⏸ Halt stop'),
     (BoxFilter.nosticker, '🏷️ No sticker'),
   ];
@@ -52,6 +53,7 @@ class _BoxesTabState extends State<BoxesTab> {
         .toList();
 
     final needSticker = mv.boxes.where((b) => b.fragile && !b.fragileSticker).length;
+    final duplicates = duplicateBoxNumbers(mv);
     final total = mv.boxes.length;
     final packed = mv.boxes.where((b) => b.packed).length;
     final arrived = mv.boxes.where((b) => b.arrived).length;
@@ -115,19 +117,15 @@ class _BoxesTabState extends State<BoxesTab> {
         ),
         if (needSticker > 0) ...[
           const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: c.dangerSoft,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              '⚠️ $needSticker fragile box${needSticker == 1 ? '' : 'es'} still '
-              '${needSticker == 1 ? 'needs' : 'need'} a sticker attached',
-              style: TextStyle(
-                  color: c.danger, fontWeight: FontWeight.w600, fontSize: 12.5),
-            ),
-          ),
+          _Warning('⚠️ $needSticker fragile box${needSticker == 1 ? '' : 'es'} still '
+              '${needSticker == 1 ? 'needs' : 'need'} a sticker attached'),
+        ],
+        if (duplicates.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          _Warning('⚠️ Used on more than one box: '
+              '${duplicates.take(6).map((n) => '#$n').join(', ')}'
+              '${duplicates.length > 6 ? ' and ${duplicates.length - 6} more' : ''}. '
+              'Renumber them before printing labels.'),
         ],
         const SizedBox(height: 4),
         Padding(
@@ -169,6 +167,28 @@ class _BoxesTabState extends State<BoxesTab> {
               onTap: () => showBoxDetailSheet(context, b.id),
             ),
       ],
+    );
+  }
+}
+
+class _Warning extends StatelessWidget {
+  final String text;
+  const _Warning(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: c.dangerSoft,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+            color: c.danger, fontWeight: FontWeight.w600, fontSize: 12.5),
+      ),
     );
   }
 }

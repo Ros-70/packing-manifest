@@ -1,6 +1,6 @@
 # Handover
 
-## Status: feature-complete, CI green (analyze + 90 tests + release APK build)
+## Status: feature-complete, CI green (analyze + 111 tests + release APK build)
 
 Built across one continuous session plus a round of usability feedback
 from R. Everything in the original spec
@@ -46,13 +46,14 @@ check first" below for what that still doesn't cover.
   unsaved box edits are lost, unique ids on import, readable and scannable
   labels in any language, and mothballs on printouts (see DECISIONS.md).
 
-## Known issues, agreed for later updates
+- 1.2.0: no internet access or Google backup, deleted photos really erased,
+  scan a label to tick a box Packed or Arrived, "Not arrived" filter,
+  duplicate-number warnings, editable move details, merging keeps tasks and
+  shows who packed each box.
 
-- Privacy: the scanner library probably adds internet permission, Android
-  may back data up to Google, and deleted photos stay on the phone.
-- Photo caption cursor jumps; merging drops tasks and hides whose box is
-  whose; move details can't be edited; no duplicate-number warning.
-- Wanted: scan a label to tick a box Packed/Arrived; a "Not arrived" filter.
+## Not yet tried on a real phone
+
+- Printing labels and scanning them (checked only by decoding rendered pages).
 
 ## What's done
 

@@ -49,6 +49,8 @@ class PMTheme {
           borderSide: BorderSide(color: c.accent),
         ),
         labelStyle: TextStyle(color: c.sub, fontSize: 11),
+        // Faint, so an example can't be mistaken for something filled in.
+        hintStyle: TextStyle(color: c.sub.withValues(alpha: 0.6)),
       ),
       textTheme: ThemeData(brightness: brightness)
           .textTheme

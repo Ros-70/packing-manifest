@@ -4,9 +4,9 @@ import 'package:provider/provider.dart';
 
 import '../engine/box_qr.dart';
 import '../state/app_state.dart';
-import '../theme/app_colors.dart';
 import '../widgets/app_screen.dart';
 import '../widgets/toast.dart';
+import 'scanned_box_view.dart';
 
 /// Shows the one-sentence permission explainer the very first time the
 /// scanner is opened, then pushes the camera-preview screen.
@@ -43,7 +43,7 @@ Future<void> showScanBoxSheet(BuildContext context) async {
 }
 
 /// A camera-preview screen that decrypts a scanned box QR code and shows
-/// its contents. Any QR code that isn't a (correctly encrypted, intact)
+/// the box, ready to be ticked off. Any QR code that isn't a (correctly encrypted, intact)
 /// Packing Manifest code is reported as unreadable rather than guessed at.
 class ScanBoxSheet extends StatefulWidget {
   const ScanBoxSheet({super.key});
@@ -54,8 +54,7 @@ class ScanBoxSheet extends StatefulWidget {
 
 class _ScanBoxSheetState extends State<ScanBoxSheet> {
   final _controller = MobileScannerController();
-  bool _handling = false;
-  String? _decodedText;
+  ScannedBox? _scanned;
 
   @override
   void dispose() {
@@ -64,32 +63,26 @@ class _ScanBoxSheetState extends State<ScanBoxSheet> {
   }
 
   void _onDetect(BarcodeCapture capture) {
-    if (_handling || _decodedText != null) return;
-    final raw = capture.barcodes.isEmpty ? null : capture.barcodes.first.rawValue;
-    if (raw == null) return;
-    _handling = true;
-    final decoded = readBoxQr(raw);
-    if (decoded == null) {
+    if (_scanned != null) return;
+    final codes = capture.barcodes.map((b) => b.rawValue).nonNulls;
+    if (codes.isEmpty) return;
+    final box = codes.map(readBoxQr).nonNulls.firstOrNull;
+    if (box == null) {
       showToast(context, "That doesn't look like a Packing Manifest QR code.");
-      _handling = false;
       return;
     }
-    setState(() => _decodedText = decoded.text);
-  }
-
-  void _scanAnother() {
-    setState(() {
-      _decodedText = null;
-      _handling = false;
-    });
+    setState(() => _scanned = box);
   }
 
   @override
   Widget build(BuildContext context) {
     return AppScreen(
       title: 'Scan a box label',
-      body: _decodedText != null
-          ? _ResultView(text: _decodedText!, onScanAnother: _scanAnother)
+      body: _scanned != null
+          ? ScannedBoxView(
+              scanned: _scanned!,
+              onScanAnother: () => setState(() => _scanned = null),
+            )
           : Stack(
               fit: StackFit.expand,
               children: [
@@ -114,58 +107,6 @@ class _ScanBoxSheetState extends State<ScanBoxSheet> {
                 ),
               ],
             ),
-    );
-  }
-}
-
-class _ResultView extends StatelessWidget {
-  final String text;
-  final VoidCallback onScanAnother;
-  const _ResultView({required this.text, required this.onScanAnother});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: c.card,
-                border: Border.all(color: c.line),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: SingleChildScrollView(
-                child: Text(text, style: TextStyle(fontSize: 14, color: c.ink, height: 1.5)),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: c.chip, foregroundColor: c.ink),
-                  onPressed: onScanAnother,
-                  child: const Text('Scan another'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: c.accent, foregroundColor: c.accentInk),
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('Close'),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }

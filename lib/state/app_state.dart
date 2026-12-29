@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../engine/engine.dart';
+import '../engine/merge_tasks.dart';
 import '../models/app_data.dart';
 import '../models/box_item.dart';
 import '../models/combined_from.dart';
@@ -67,6 +68,8 @@ class AppState extends ChangeNotifier {
   Future<void> init() async {
     _data = await store.load();
     loadRecovery = store.recovery;
+    // Photos taken out of a box, or added to a form that was then cancelled.
+    if (loadRecovery == LoadRecovery.none) await _eraseUnusedPhotos();
     _loaded = true;
     notifyListeners();
   }
@@ -74,6 +77,32 @@ class AppState extends ChangeNotifier {
   Future<void> _persist() async {
     await store.save(_data);
     notifyListeners();
+  }
+
+  /// Erases photo files that no box (including ones in Trash) and no safety
+  /// copy uses. Copied and merged lists share files, so usage is always
+  /// worked out from all the data. Never call this while a box form could be
+  /// open: its new photos aren't in the data until it is saved.
+  Future<void> _eraseUnusedPhotos() async {
+    try {
+      final boxes = [
+        for (final m in _data.moves) ...m.boxes,
+        for (final t in _data.trash.moves) ...t.move.boxes,
+        for (final t in _data.trash.boxes) t.box,
+      ];
+      final used = {
+        for (final b in boxes)
+          for (final photo in b.photos) photo.filename,
+      };
+      final unused =
+          (await photoStore.listFilenames()).where((f) => !used.contains(f));
+      if (unused.isEmpty) return;
+      for (final f in await store.photosNotInSafetyCopies(unused)) {
+        await photoStore.delete(f);
+      }
+    } catch (_) {
+      // Only tidying up: it is tried again at the next launch.
+    }
   }
 
   void _touchEdit(Move mv) {
@@ -137,14 +166,27 @@ class AppState extends ChangeNotifier {
     await _persist();
   }
 
-  Future<void> renameMove(String moveId, String newName) async {
+  /// Changes only the details given. A blank name keeps the old one.
+  Future<void> updateMoveDetails(
+    String moveId, {
+    String? name,
+    String? from,
+    String? to,
+    String? date,
+    String? halt,
+    String? ownerName,
+  }) async {
     final idx = _data.moves.indexWhere((m) => m.id == moveId);
     if (idx == -1) return;
-    final trimmed = newName.trim();
-    if (trimmed.isEmpty) return;
-    final mv = _data.moves[idx];
-    _data.moves[idx] = mv.copyWith(name: trimmed);
-    _touchEdit(_data.moves[idx]);
+    final newName = name?.trim() ?? '';
+    _touchEdit(_data.moves[idx].copyWith(
+      name: newName.isEmpty ? null : newName,
+      from: from,
+      to: to,
+      date: date,
+      halt: halt,
+      ownerName: ownerName,
+    ));
     await _persist();
   }
 
@@ -217,6 +259,29 @@ class AppState extends ChangeNotifier {
     if (idx == -1) return;
     final b = mv.boxes[idx];
     mv.boxes[idx] = b.copyWith(fragileSticker: !b.fragileSticker);
+    await _persist();
+  }
+
+  // ===================== Scanned labels =====================
+  /// The active list's boxes that a label belongs to. Usually one; two if
+  /// both halves of a merged list already contained the same box.
+  List<BoxItem> boxesWithLabel(String qrId) =>
+      activeMove.boxes.where((b) => b.qrId == qrId).toList();
+
+  /// Another list that has the box, for when the active one doesn't.
+  Move? otherMoveWithLabel(String qrId) => _data.moves
+      .where((m) => m.id != activeMove.id && m.boxes.any((b) => b.qrId == qrId))
+      .firstOrNull;
+
+  Future<void> markLabelledBox(String qrId, {bool? packed, bool? arrived}) async {
+    if (activeMoveLocked) return;
+    final mv = activeMove;
+    for (var i = 0; i < mv.boxes.length; i++) {
+      if (mv.boxes[i].qrId == qrId) {
+        mv.boxes[i] = mv.boxes[i].copyWith(packed: packed, arrived: arrived);
+      }
+    }
+    _touchEdit(mv);
     await _persist();
   }
 
@@ -294,6 +359,7 @@ class AppState extends ChangeNotifier {
   Future<void> purgeTrashedMove(TrashedMove t) async {
     _data.trash.moves.remove(t);
     await _persist();
+    await _eraseUnusedPhotos();
   }
 
   bool trashedBoxCanRestore(TrashedBox t) =>
@@ -310,11 +376,13 @@ class AppState extends ChangeNotifier {
   Future<void> purgeTrashedBox(TrashedBox t) async {
     _data.trash.boxes.remove(t);
     await _persist();
+    await _eraseUnusedPhotos();
   }
 
   Future<void> emptyTrash() async {
     _data.trash = Trash.empty();
     await _persist();
+    await _eraseUnusedPhotos();
   }
 
   // ===================== Backup / export / import / merge =====================
@@ -344,23 +412,25 @@ class AppState extends ChangeNotifier {
     final mineOwner = mine.ownerName.isNotEmpty ? mine.ownerName : 'List A';
     final theirsOwner =
         incoming.ownerName.isNotEmpty ? incoming.ownerName : 'List B';
-    mineCopy.boxes
-        .setAll(0, mineCopy.boxes.map((b) => b.copyWith(sourceOwner: mineOwner)));
-    theirsCopy.boxes.setAll(
-        0, theirsCopy.boxes.map((b) => b.copyWith(sourceOwner: theirsOwner)));
+    // A box from an earlier merge keeps the owner it was given then.
+    BoxItem owned(BoxItem b, String owner) =>
+        b.copyWith(sourceOwner: b.sourceOwner ?? owner);
     final now = DateTime.now().millisecondsSinceEpoch;
-    final combined = Move.fresh(
+    final combined = withMergedTasks(Move.fresh(
       'Combined: ${mine.name} + ${incoming.name}',
       from: mine.from.isNotEmpty ? mine.from : incoming.from,
       to: mine.to.isNotEmpty ? mine.to : incoming.to,
       date: mine.date.isNotEmpty ? mine.date : incoming.date,
       halt: mine.halt.isNotEmpty ? mine.halt : incoming.halt,
     ).copyWith(
-      boxes: [...mineCopy.boxes, ...theirsCopy.boxes],
+      boxes: [
+        for (final b in mineCopy.boxes) owned(b, mineOwner),
+        for (final b in theirsCopy.boxes) owned(b, theirsOwner),
+      ],
       combinedFrom:
           CombinedFrom(a: mine.name, b: incoming.name, importedAt: now),
       importedAt: now,
-    );
+    ), mine: mine, theirs: incoming);
     _data.moves.add(combined);
     _data.activeMoveId = combined.id;
     resetBoxSearchAndFilter();
@@ -368,6 +438,12 @@ class AppState extends ChangeNotifier {
   }
 
   Future<List<SafetyCopy>> listSafetyCopies() => store.listSafetyCopies();
+
+  Future<void> deleteSafetyCopy(SafetyCopy copy) async {
+    await store.deleteSafetyCopy(copy);
+    await _eraseUnusedPhotos();
+    notifyListeners();
+  }
 
   /// Returns the path of the safety snapshot saved just before the restore.
   Future<String> restoreBackup(Map<String, dynamic> dbJson) async {

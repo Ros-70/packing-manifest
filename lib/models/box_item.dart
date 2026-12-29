@@ -1,3 +1,4 @@
+import '../util/uid.dart';
 import 'photo.dart';
 
 enum BoxKind { box, item }
@@ -26,6 +27,10 @@ class BoxItem {
   final List<BoxPhoto> photos;
   final String? sourceOwner;
 
+  /// Set on a box copied from another list (import or merge): the id its
+  /// printed label carries, which stays the same however often it's copied.
+  final String? labelId;
+
   BoxItem({
     required this.id,
     required this.number,
@@ -44,7 +49,11 @@ class BoxItem {
     this.mothballs = false,
     List<BoxPhoto>? photos,
     this.sourceOwner,
+    this.labelId,
   }) : photos = photos ?? [];
+
+  /// The id inside this box's QR code.
+  String get qrId => labelId ?? id;
 
   BoxItem copyWith({
     String? number,
@@ -82,10 +91,16 @@ class BoxItem {
       mothballs: mothballs ?? this.mothballs,
       photos: photos ?? this.photos,
       sourceOwner: sourceOwner ?? this.sourceOwner,
+      labelId: labelId,
     );
   }
 
-  BoxItem withId(String newId) => BoxItem(
+  /// A copy for another list, still matched by the original's label.
+  BoxItem copyWithFreshId() => _withIds(uid(), qrId);
+
+  BoxItem withId(String newId) => _withIds(newId, labelId);
+
+  BoxItem _withIds(String newId, String? newLabelId) => BoxItem(
         id: newId,
         number: number,
         kind: kind,
@@ -103,6 +118,7 @@ class BoxItem {
         mothballs: mothballs,
         photos: photos,
         sourceOwner: sourceOwner,
+        labelId: newLabelId,
       );
 
   factory BoxItem.fromJson(Map<String, dynamic> json) => BoxItem(
@@ -125,6 +141,7 @@ class BoxItem {
             .map((p) => BoxPhoto.fromJson(p as Map<String, dynamic>))
             .toList(),
         sourceOwner: json['sourceOwner'] as String?,
+        labelId: json['labelId'] as String?,
       );
 
   Map<String, dynamic> toJson() => {
@@ -145,5 +162,6 @@ class BoxItem {
         'mothballs': mothballs,
         'photos': photos.map((p) => p.toJson()).toList(),
         if (sourceOwner != null) 'sourceOwner': sourceOwner,
+        if (labelId != null) 'labelId': labelId,
       };
 }

@@ -63,6 +63,14 @@ class PhotoStore {
     return file.readAsBytes();
   }
 
+  Future<List<String>> listFilenames() async {
+    final dir = await _dir();
+    return [
+      await for (final entry in dir.list())
+        if (entry is File) p.basename(entry.path),
+    ];
+  }
+
   Future<void> delete(String filename) async {
     final file = await fileFor(filename);
     if (await file.exists()) {

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../engine/engine.dart';
 import '../models/box_item.dart';
 import '../models/photo.dart';
 import '../services/photo_picker_service.dart';
@@ -123,6 +124,7 @@ class _BoxSheetState extends State<BoxSheet> {
       mothballs: _mothballs,
       photos: _photos,
       sourceOwner: _original?.sourceOwner,
+      labelId: _original?.labelId,
     );
   }
 
@@ -160,10 +162,42 @@ class _BoxSheetState extends State<BoxSheet> {
       return;
     }
     final state = context.read<AppState>();
+    if (!await _numberIsFineToUse(state, box.number)) return;
     await state.saveBox(box, editingId: widget.boxId);
     if (!mounted) return;
     Navigator.of(context).pop();
     showToast(context, '${_kind == BoxKind.item ? 'Item' : 'Box'} ${_isEditing ? 'updated' : 'added'}');
+  }
+
+  /// Asks first if another box already has this number. Doesn't nag about a
+  /// number that was already there when the form was opened.
+  Future<bool> _numberIsFineToUse(AppState state, String number) async {
+    if (sameBoxNumber(number, _original?.number ?? '')) return true;
+    final other = state.activeMove.boxes
+        .where((b) => b.id != widget.boxId && sameBoxNumber(b.number, number))
+        .firstOrNull;
+    if (other == null) return true;
+    final about = [routeText(other.from, other.to), other.contents]
+        .firstWhere((s) => s.isNotEmpty, orElse: () => 'nothing listed in it yet');
+    final useAnyway = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('#$number is already used'),
+        content: Text('Another box has this number ($about). Two labels with '
+            'the same number are easy to mix up.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Use it anyway'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Change number'),
+          ),
+        ],
+      ),
+    );
+    return useAnyway == true && mounted;
   }
 
   Future<void> _delete() async {
@@ -268,6 +302,7 @@ class _BoxSheetState extends State<BoxSheet> {
               children: [
                 for (var i = 0; i < _photos.length; i++)
                   _PhotoCell(
+                    key: ValueKey(_photos[i].id),
                     photo: _photos[i],
                     onRemove: () => _removePhoto(i),
                     onCaptionChanged: (v) =>
@@ -497,12 +532,30 @@ class _ToggleFlag extends StatelessWidget {
   }
 }
 
-class _PhotoCell extends StatelessWidget {
+class _PhotoCell extends StatefulWidget {
   final BoxPhoto photo;
   final VoidCallback onRemove;
   final ValueChanged<String> onCaptionChanged;
 
-  const _PhotoCell({required this.photo, required this.onRemove, required this.onCaptionChanged});
+  const _PhotoCell({
+    super.key,
+    required this.photo,
+    required this.onRemove,
+    required this.onCaptionChanged,
+  });
+
+  @override
+  State<_PhotoCell> createState() => _PhotoCellState();
+}
+
+class _PhotoCellState extends State<_PhotoCell> {
+  late final _caption = TextEditingController(text: widget.photo.caption);
+
+  @override
+  void dispose() {
+    _caption.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -520,12 +573,12 @@ class _PhotoCell extends StatelessWidget {
           children: [
             Stack(
               children: [
-                PhotoThumb(filename: photo.filename, height: 78),
+                PhotoThumb(filename: widget.photo.filename, height: 78),
                 Positioned(
                   top: 3,
                   right: 3,
                   child: GestureDetector(
-                    onTap: onRemove,
+                    onTap: widget.onRemove,
                     child: Container(
                       width: 20,
                       height: 20,
@@ -540,9 +593,8 @@ class _PhotoCell extends StatelessWidget {
               ],
             ),
             TextField(
-              controller: TextEditingController(text: photo.caption)
-                ..selection = TextSelection.collapsed(offset: photo.caption.length),
-              onChanged: onCaptionChanged,
+              controller: _caption,
+              onChanged: widget.onCaptionChanged,
               style: const TextStyle(fontSize: 10.5),
               decoration: const InputDecoration(
                 isDense: true,

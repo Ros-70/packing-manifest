@@ -30,8 +30,8 @@ class HelpScreen extends StatelessWidget {
                 'standalone item (something you\'re not putting in a box, '
                 'like a bicycle). Tap any box in the list to see its full '
                 'details, including its QR code. Use the search bar and the '
-                'row of filter buttons (All, Essentials, Unpacked, Halt '
-                'stop, No sticker) to quickly find what you need.',
+                'row of filter buttons (All, Essentials, Unpacked, Not '
+                'arrived, Halt stop, No sticker) to quickly find what you need.',
           ),
           _Section(
             title: '✅ Tasks tab',
@@ -51,7 +51,10 @@ class HelpScreen extends StatelessWidget {
                 'actually read one later (handy once boxes are stacked and '
                 "you can't read the sticker), tap \"Scan a box's QR code\" "
                 "on this same tab — that opens this app's own scanner, "
-                'which is the only thing that can decrypt it.',
+                'which is the only thing that can decrypt it. It shows the box '
+                'and lets you tick it Packed or Arrived on the spot. If your '
+                'boxes came from two merged lists, have the merged list open '
+                'when you scan.',
           ),
           _Section(
             title: '📋 Manifest tab',
@@ -66,8 +69,8 @@ class HelpScreen extends StatelessWidget {
             body: 'A "move" is one relocation project — most people only '
                 'ever need one, but you can start a new one for a different '
                 'move. This tab lists every move you have, lets you switch '
-                'between them, rename one (tap the pencil icon next to its '
-                "name), or delete one (it goes to Trash, it's not erased). "
+                'between them, change one\'s name, addresses or date (tap the '
+                "pencil icon next to its name), or delete one (it goes to Trash, it's not erased). "
                 'This is also where Trash and Backup & merge live.',
           ),
           _Section(
@@ -95,7 +98,8 @@ class HelpScreen extends StatelessWidget {
                 'other person opens that file — either by tapping it '
                 'directly where they received it, or using "Choose file to '
                 'import" here — and chooses "Merge with current list". This '
-                'creates one new combined list with both people\'s boxes; '
+                'creates one new combined list with both people\'s boxes and '
+                'tasks, each box marked with who packed it; '
                 'neither person\'s original list is changed. "Export '
                 'everything" and "Delete ALL data" are for backing up or '
                 'wiping this phone\'s entire set of moves. Before a restore or '
@@ -111,11 +115,13 @@ class HelpScreen extends StatelessWidget {
                 'attach one or more photos — useful for remembering exactly '
                 "what's in a box, or proving its condition. The first time "
                 "you do this, the app will ask permission to use your "
-                'camera and photos; this only happens once.',
+                'camera and photos; this only happens once. Photos you delete '
+                'are erased from the phone once they are out of Trash and no '
+                'safety copy needs them.',
           ),
           _Section(
             title: '◐ Light / Dark',
-            body: 'The circle icon on the Moves tab switches between light '
+            body: 'The circle icon at the top right switches between light '
                 'and dark colour themes. Your choice is remembered.',
           ),
         ],

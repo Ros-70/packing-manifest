@@ -52,6 +52,22 @@ jobs:
       - name: flutter build apk --release --split-per-abi
         run: flutter build apk --release --split-per-abi
 
+      # A library can add permissions of its own, so check the finished APKs.
+      - name: Check the APKs have no internet access and no cloud backup
+        run: |
+          AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2"
+          for apk in build/app/outputs/flutter-apk/app-*-release.apk; do
+            permissions="$("$AAPT2" dump permissions "$apk")"
+            manifest="$("$AAPT2" dump xmltree --file AndroidManifest.xml "$apk")"
+            echo "$apk"
+            echo "$permissions"
+            grep -q "android.permission.CAMERA" <<< "$permissions"
+            if grep -q "android.permission.INTERNET" <<< "$permissions"; then
+              echo "::error::$apk asks for internet access"; exit 1
+            fi
+            grep "allowBackup.*=false" <<< "$manifest"
+          done
+
       - name: Upload release APK (arm64 — virtually all modern phones)
         uses: actions/upload-artifact@v4
         with:
