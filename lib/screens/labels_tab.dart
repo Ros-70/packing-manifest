@@ -3,8 +3,8 @@ import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../engine/box_qr.dart';
 import '../engine/engine.dart';
-import '../engine/qr_crypto.dart';
 import '../models/box_item.dart';
 import '../pdfgen/pdf_builder.dart';
 import '../state/app_state.dart';
@@ -56,7 +56,8 @@ class LabelsTab extends StatelessWidget {
                   onPressed: boxes.isEmpty
                       ? null
                       : () => Printing.layoutPdf(
-                            onLayout: (format) => buildLabelsPdf(mv).save(),
+                            onLayout: (format) async =>
+                                (await buildLabelsPdf(mv)).save(),
                           ),
                   child: const Text('🖨️ Print all labels'),
                 ),
@@ -103,11 +104,7 @@ class _LabelCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final flags = <String>[];
-    if (box.kind == BoxKind.item) flags.add('ITEM');
-    if (box.fragile) flags.add('FRAGILE');
-    if (box.essential) flags.add('ESSENTIALS');
-    if (box.haltStop) flags.add('OPEN AT HALT');
+    final flags = labelFlags(box);
     final rt = routeText(box.from, box.to);
 
     return Container(
@@ -121,7 +118,8 @@ class _LabelCard extends StatelessWidget {
       child: Row(
         children: [
           QrImageView(
-            data: encryptQrPayload(qrTextForBox(move, box)),
+            data: boxQrPayload(move, box),
+            errorCorrectionLevel: QrErrorCorrectLevel.M,
             size: 84,
             backgroundColor: Colors.white,
           ),

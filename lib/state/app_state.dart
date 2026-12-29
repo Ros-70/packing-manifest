@@ -32,6 +32,10 @@ class AppState extends ChangeNotifier {
   AppData get data => _data;
   bool get loaded => _loaded;
 
+  /// Set when the data file was damaged at launch; the shell tells the user
+  /// once and resets it.
+  LoadRecovery loadRecovery = LoadRecovery.none;
+
   // Transient (not persisted) Boxes-tab search/filter state.
   BoxFilter boxFilter = BoxFilter.all;
   String boxSearchText = '';
@@ -62,6 +66,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> init() async {
     _data = await store.load();
+    loadRecovery = store.recovery;
     _loaded = true;
     notifyListeners();
   }
@@ -361,6 +366,8 @@ class AppState extends ChangeNotifier {
     resetBoxSearchAndFilter();
     await _persist();
   }
+
+  Future<List<SafetyCopy>> listSafetyCopies() => store.listSafetyCopies();
 
   /// Returns the path of the safety snapshot saved just before the restore.
   Future<String> restoreBackup(Map<String, dynamic> dbJson) async {

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -44,6 +46,7 @@ class _BoxSheetState extends State<BoxSheet> {
 
   bool get _isEditing => widget.boxId != null;
   BoxItem? _original;
+  late final String _savedFingerprint;
 
   @override
   void initState() {
@@ -68,6 +71,7 @@ class _BoxSheetState extends State<BoxSheet> {
     _haltDone = existing?.haltDone ?? false;
     _arrived = existing?.arrived ?? false;
     _mothballs = existing?.mothballs ?? false;
+    _savedFingerprint = _formFingerprint();
   }
 
   @override
@@ -99,15 +103,10 @@ class _BoxSheetState extends State<BoxSheet> {
     setState(() => _photos.removeAt(index));
   }
 
-  Future<void> _save() async {
-    final number = _number.text.trim();
-    if (number.isEmpty) {
-      showToast(context, 'Enter a box number');
-      return;
-    }
-    final box = BoxItem(
+  BoxItem _formBox() {
+    return BoxItem(
       id: widget.boxId ?? '',
-      number: number,
+      number: _number.text.trim(),
       kind: _kind,
       from: _from.text.trim(),
       to: _to.text.trim(),
@@ -124,6 +123,41 @@ class _BoxSheetState extends State<BoxSheet> {
       photos: _photos,
       sourceOwner: _original?.sourceOwner,
     );
+  }
+
+  String _formFingerprint() => jsonEncode(_formBox().toJson());
+
+  Future<void> _confirmLeave() async {
+    if (_formFingerprint() == _savedFingerprint) {
+      Navigator.of(context).pop();
+      return;
+    }
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Leave without saving?'),
+        content: const Text("Your changes to this box haven't been saved."),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Discard changes'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Keep editing'),
+          ),
+        ],
+      ),
+    );
+    if (discard == true && mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _save() async {
+    final box = _formBox();
+    if (box.number.isEmpty) {
+      showToast(context, 'Enter a box number');
+      return;
+    }
     final state = context.read<AppState>();
     await state.saveBox(box, editingId: widget.boxId);
     if (!mounted) return;
@@ -156,187 +190,193 @@ class _BoxSheetState extends State<BoxSheet> {
     final isItem = _kind == BoxKind.item;
     final rooms = _rooms(state);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEditing
-            ? '${isItem ? 'Edit item #' : 'Edit box #'}${_original?.number ?? ''}'
-            : (isItem ? 'Add standalone item' : 'Add box')),
-      ),
-      body: ListView(
-        key: const Key('boxSheetList'),
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: _SegButton(
-                  label: '📦 Box',
-                  active: !isItem,
-                  onTap: () => setState(() => _kind = BoxKind.box),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _confirmLeave();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(_isEditing
+              ? '${isItem ? 'Edit item #' : 'Edit box #'}${_original?.number ?? ''}'
+              : (isItem ? 'Add standalone item' : 'Add box')),
+        ),
+        body: ListView(
+          key: const Key('boxSheetList'),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: _SegButton(
+                    label: '📦 Box',
+                    active: !isItem,
+                    onTap: () => setState(() => _kind = BoxKind.box),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _SegButton(
-                  label: '🚲 Standalone item',
-                  active: isItem,
-                  onTap: () => setState(() => _kind = BoxKind.item),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _SegButton(
+                    label: '🚲 Standalone item',
+                    active: isItem,
+                    onTap: () => setState(() => _kind = BoxKind.item),
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          _FieldLabel(isItem ? 'Item number / tag' : 'Box number / label'),
-          TextField(
-            controller: _number,
-            decoration: InputDecoration(
-              hintText: isItem ? 'e.g. ITEM-1 or Cycle' : 'e.g. 12 or K-3',
+              ],
             ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: _RoomField(label: 'From room', controller: _from, rooms: rooms)),
-              const SizedBox(width: 8),
-              Expanded(child: _RoomField(label: 'To room', controller: _to, rooms: rooms)),
-            ],
-          ),
-          const SizedBox(height: 10),
-          _FieldLabel(isItem ? 'Description' : 'Contents'),
-          TextField(
-            controller: _contents,
-            maxLines: 3,
-            // Autocorrect/suggestions keep the word under the cursor in a
-            // "composing" state; tapping between comma-separated items to
-            // place the cursor lands inside that composing region, and the
-            // keyboard treats the tap as "replace this whole word" instead
-            // of a plain cursor move — it looks like random word/line
-            // selection. Short item lists don't need spelling suggestions
-            // anyway, so turning both off avoids the problem entirely.
-            autocorrect: false,
-            enableSuggestions: false,
-            decoration: InputDecoration(
-              hintText: isItem
-                  ? 'e.g. Hero cycle, red, helmet strapped to frame'
-                  : 'Plates, pots, pans, spice jars…',
-            ),
-          ),
-          const SizedBox(height: 14),
-          _FieldLabel('Photos (optional — more than one allowed)'),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (var i = 0; i < _photos.length; i++)
-                _PhotoCell(
-                  photo: _photos[i],
-                  onRemove: () => _removePhoto(i),
-                  onCaptionChanged: (v) =>
-                      setState(() => _photos[i] = _photos[i].copyWith(caption: v)),
-                ),
-              _AddPhotoCell(onTap: _addPhotos),
-            ],
-          ),
-          const SizedBox(height: 14),
-          _ToggleFlag(
-            label: '⚠️ Fragile',
-            value: _fragile,
-            onChanged: (v) => setState(() => _fragile = v),
-          ),
-          if (_fragile)
-            _ToggleFlag(
-              label: '🏷️ Fragile sticker attached on box',
-              value: _sticker,
-              onChanged: (v) => setState(() => _sticker = v),
-            ),
-          _ToggleFlag(
-            label: '⭐ Essentials — need this first',
-            value: _essential,
-            onChanged: (v) => setState(() => _essential = v),
-          ),
-          _ToggleFlag(
-            label: '📦 Packed',
-            value: _packed,
-            onChanged: (v) => setState(() => _packed = v),
-          ),
-          _ToggleFlag(
-            label: '🛡️ Mothballs added',
-            value: _mothballs,
-            onChanged: (v) => setState(() => _mothballs = v),
-          ),
-          _ToggleFlag(
-            label: '⏸ Stops at interim halt (partial unpack)',
-            value: _halt,
-            onChanged: (v) => setState(() => _halt = v),
-          ),
-          if (_halt) ...[
-            const SizedBox(height: 6),
-            _FieldLabel('What to take out at the halt'),
+            const SizedBox(height: 14),
+            _FieldLabel(isItem ? 'Item number / tag' : 'Box number / label'),
             TextField(
-              controller: _haltNotes,
-              maxLines: 2,
-              // See the Contents field above for why these are off.
+              controller: _number,
+              decoration: InputDecoration(
+                hintText: isItem ? 'e.g. ITEM-1 or Cycle' : 'e.g. 12 or K-3',
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: _RoomField(label: 'From room', controller: _from, rooms: rooms)),
+                const SizedBox(width: 8),
+                Expanded(child: _RoomField(label: 'To room', controller: _to, rooms: rooms)),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _FieldLabel(isItem ? 'Description' : 'Contents'),
+            TextField(
+              controller: _contents,
+              maxLines: 3,
+              // Autocorrect/suggestions keep the word under the cursor in a
+              // "composing" state; tapping between comma-separated items to
+              // place the cursor lands inside that composing region, and the
+              // keyboard treats the tap as "replace this whole word" instead
+              // of a plain cursor move — it looks like random word/line
+              // selection. Short item lists don't need spelling suggestions
+              // anyway, so turning both off avoids the problem entirely.
               autocorrect: false,
               enableSuggestions: false,
-              decoration: const InputDecoration(
-                hintText: 'e.g. Winter clothes, spare bedsheets',
+              decoration: InputDecoration(
+                hintText: isItem
+                    ? 'e.g. Hero cycle, red, helmet strapped to frame'
+                    : 'Plates, pots, pans, spice jars…',
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 14),
+            _FieldLabel('Photos (optional — more than one allowed)'),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (var i = 0; i < _photos.length; i++)
+                  _PhotoCell(
+                    photo: _photos[i],
+                    onRemove: () => _removePhoto(i),
+                    onCaptionChanged: (v) =>
+                        setState(() => _photos[i] = _photos[i].copyWith(caption: v)),
+                  ),
+                _AddPhotoCell(onTap: _addPhotos),
+              ],
+            ),
+            const SizedBox(height: 14),
             _ToggleFlag(
-              label: '↺ Reopened & repacked at halt',
-              value: _haltDone,
-              onChanged: (v) => setState(() => _haltDone = v),
+              label: '⚠️ Fragile',
+              value: _fragile,
+              onChanged: (v) => setState(() => _fragile = v),
             ),
-          ],
-          _ToggleFlag(
-            label: '✅ Arrived at destination',
-            value: _arrived,
-            onChanged: (v) => setState(() => _arrived = v),
-          ),
-          const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: c.accent,
-                foregroundColor: c.accentInk,
-                padding: const EdgeInsets.symmetric(vertical: 13),
+            if (_fragile)
+              _ToggleFlag(
+                label: '🏷️ Fragile sticker attached on box',
+                value: _sticker,
+                onChanged: (v) => setState(() => _sticker = v),
               ),
-              onPressed: _save,
-              child: const Text('Save box', style: TextStyle(fontWeight: FontWeight.w600)),
+            _ToggleFlag(
+              label: '⭐ Essentials — need this first',
+              value: _essential,
+              onChanged: (v) => setState(() => _essential = v),
             ),
-          ),
-          if (_isEditing) ...[
+            _ToggleFlag(
+              label: '📦 Packed',
+              value: _packed,
+              onChanged: (v) => setState(() => _packed = v),
+            ),
+            _ToggleFlag(
+              label: '🛡️ Mothballs added',
+              value: _mothballs,
+              onChanged: (v) => setState(() => _mothballs = v),
+            ),
+            _ToggleFlag(
+              label: '⏸ Stops at interim halt (partial unpack)',
+              value: _halt,
+              onChanged: (v) => setState(() => _halt = v),
+            ),
+            if (_halt) ...[
+              const SizedBox(height: 6),
+              _FieldLabel('What to take out at the halt'),
+              TextField(
+                controller: _haltNotes,
+                maxLines: 2,
+                // See the Contents field above for why these are off.
+                autocorrect: false,
+                enableSuggestions: false,
+                decoration: const InputDecoration(
+                  hintText: 'e.g. Winter clothes, spare bedsheets',
+                ),
+              ),
+              const SizedBox(height: 8),
+              _ToggleFlag(
+                label: '↺ Reopened & repacked at halt',
+                value: _haltDone,
+                onChanged: (v) => setState(() => _haltDone = v),
+              ),
+            ],
+            _ToggleFlag(
+              label: '✅ Arrived at destination',
+              value: _arrived,
+              onChanged: (v) => setState(() => _arrived = v),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: c.accent,
+                  foregroundColor: c.accentInk,
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                ),
+                onPressed: _save,
+                child: const Text('Save box', style: TextStyle(fontWeight: FontWeight.w600)),
+              ),
+            ),
+            if (_isEditing) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: c.dangerSoft,
+                    foregroundColor: c.danger,
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                  ),
+                  onPressed: _delete,
+                  child: const Text('Delete box', style: TextStyle(fontWeight: FontWeight.w600)),
+                ),
+              ),
+            ],
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
               child: FilledButton(
                 style: FilledButton.styleFrom(
-                  backgroundColor: c.dangerSoft,
-                  foregroundColor: c.danger,
+                  backgroundColor: c.chip,
+                  foregroundColor: c.ink,
                   padding: const EdgeInsets.symmetric(vertical: 13),
                 ),
-                onPressed: _delete,
-                child: const Text('Delete box', style: TextStyle(fontWeight: FontWeight.w600)),
+                onPressed: _confirmLeave,
+                child: const Text('Cancel', style: TextStyle(fontWeight: FontWeight.w600)),
               ),
             ),
           ],
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: c.chip,
-                foregroundColor: c.ink,
-                padding: const EdgeInsets.symmetric(vertical: 13),
-              ),
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel', style: TextStyle(fontWeight: FontWeight.w600)),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

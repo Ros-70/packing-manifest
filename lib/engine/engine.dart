@@ -18,30 +18,28 @@ String routeText(String? from, String? to) {
   return '';
 }
 
-/// The embedded QR encoder in the prototype only supported single-byte
-/// (Latin-1) text; swap anything outside 0x00-0xFF for "?" so the port's
-/// QR payload matches the prototype's behavior exactly.
-String qrSafe(String? s) {
-  final str = s ?? '';
-  final buf = StringBuffer();
-  for (final rune in str.runes) {
-    buf.write(rune <= 0xFF ? String.fromCharCode(rune) : '?');
-  }
-  return buf.toString();
-}
+/// The status flags printed on labels and in the manifest. Every printout
+/// takes its flags from here, so a new flag can't be missed on one of them.
+List<String> statusFlags(BoxItem b) => [
+      if (b.fragile) b.fragileSticker ? 'FRAGILE' : 'FRAGILE - NO STICKER YET',
+      if (b.essential) 'ESSENTIALS',
+      if (b.mothballs) 'MOTHBALLS',
+      if (b.haltStop) b.haltDone ? 'REPACKED AT HALT' : 'OPEN AT HALT',
+    ];
 
-/// qrTextForBox(move, box) — ported verbatim.
+List<String> labelFlags(BoxItem b) =>
+    [if (b.kind == BoxKind.item) 'ITEM', ...statusFlags(b)];
+
+/// The readable text inside a box's QR code. Contents go last because
+/// that is the part cut short when a code would become too dense to scan.
 String qrTextForBox(Move move, BoxItem box) {
   final lines = <String>[
     'PACKING MANIFEST',
-    (box.kind == BoxKind.item ? 'Item #' : 'Box #') + qrSafe(box.number),
+    '${box.kind == BoxKind.item ? 'Item #' : 'Box #'}${box.number}',
   ];
   final rt = routeText(box.from, box.to);
-  if (rt.isNotEmpty) lines.add(qrSafe(rt.replaceAll(' → ', ' -> ')));
-  lines.add('Move: ${qrSafe(move.name)}');
-  if (box.contents.isNotEmpty) {
-    lines.add('Contents: ${qrSafe(box.contents.replaceAll(RegExp(r'\n+'), ' · '))}');
-  }
+  if (rt.isNotEmpty) lines.add(rt);
+  lines.add('Move: ${move.name}');
   if (box.fragile) {
     lines.add(box.fragileSticker
         ? 'FRAGILE (sticker on)'
@@ -50,9 +48,11 @@ String qrTextForBox(Move move, BoxItem box) {
   if (box.essential) lines.add('ESSENTIALS BOX');
   if (box.mothballs) lines.add('MOTHBALLS ADDED');
   if (box.haltStop) {
-    lines.add(box.haltDone
-        ? 'Repacked at halt'
-        : 'OPEN AT HALT: ${qrSafe(box.haltNotes)}');
+    lines.add(
+        box.haltDone ? 'Repacked at halt' : 'OPEN AT HALT: ${box.haltNotes}');
+  }
+  if (box.contents.isNotEmpty) {
+    lines.add('Contents: ${box.contents.replaceAll(RegExp(r'\n+'), ' · ')}');
   }
   return lines.join('\n');
 }
@@ -116,13 +116,7 @@ String manifestAsText(Move move) {
   }
   lines.add('');
   for (final b in sortedBoxes(move)) {
-    final flags = <String>[];
-    if (b.fragile) {
-      flags.add(b.fragileSticker ? 'FRAGILE' : 'FRAGILE - NO STICKER YET');
-    }
-    if (b.essential) flags.add('ESSENTIALS');
-    if (b.mothballs) flags.add('MOTHBALLS');
-    if (b.haltStop) flags.add(b.haltDone ? 'REPACKED AT HALT' : 'OPEN AT HALT');
+    final flags = statusFlags(b);
     final rt = routeText(b.from, b.to);
     final kindLabel = b.kind == BoxKind.item ? 'Item' : 'Box';
     final head = StringBuffer('$kindLabel #${b.number}');

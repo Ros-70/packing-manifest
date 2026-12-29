@@ -107,13 +107,7 @@ class Move {
       combinedFrom: combinedFrom,
       boxes: boxes.map((b) => b.withId(uid())).toList(),
       tasks: tasks
-          .map((t) => TaskItem(
-                id: uid(),
-                cat: t.cat,
-                text: t.text,
-                done: t.done,
-                custom: t.custom,
-              ))
+          .map((t) => t.withId(uid()))
           .toList(),
       taskCategories:
           taskCategories.map((c) => TaskCategory(id: c.id, name: c.name)).toList(),

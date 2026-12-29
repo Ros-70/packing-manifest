@@ -77,7 +77,7 @@ void main() {
       final text = qrTextForBox(move, box);
       expect(text, contains('PACKING MANIFEST'));
       expect(text, contains('Box #12'));
-      expect(text, contains('Kitchen -> Garage'));
+      expect(text, contains('Kitchen → Garage'));
       expect(text, contains('Move: Delhi Move'));
       expect(text, contains('Contents: Plates · Cups'));
       expect(text, contains('FRAGILE - NO STICKER YET'));

@@ -52,8 +52,14 @@ Future<void> handleImportPayload(
       confirmLabel: 'Replace everything',
       typeWord: 'REPLACE',
       onConfirm: () async {
-        await state.restoreBackup(db);
-        if (context.mounted) showToast(context, 'Backup restored');
+        try {
+          await state.restoreBackup(db);
+          if (context.mounted) showToast(context, 'Backup restored');
+        } catch (_) {
+          if (context.mounted) {
+            showToast(context, "Couldn't restore that backup — nothing was changed");
+          }
+        }
       },
     );
   } else {

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../engine/engine.dart';
 import '../state/app_state.dart';
+import '../storage/app_store.dart';
 import '../theme/app_colors.dart';
 import '../widgets/locked_move_banner.dart';
 import '../widgets/toast.dart';
@@ -24,6 +25,40 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   int _tabIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showRecoveryNotice());
+  }
+
+  void _showRecoveryNotice() {
+    if (!mounted) return;
+    final state = context.read<AppState>();
+    final recovery = state.loadRecovery;
+    if (recovery == LoadRecovery.none) return;
+    state.loadRecovery = LoadRecovery.none;
+    final recovered = recovery == LoadRecovery.fromPreviousSave;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(recovered ? 'Your list was recovered' : "Your list couldn't be opened"),
+        content: Text(recovered
+            ? "The app's last save didn't finish, so it opened the save before "
+                'it. Please check your most recent change — you may need to '
+                'make it again.'
+            : "The app's saved data was damaged, so it has started with an "
+                'empty list. If you exported a backup, bring it back from '
+                'Moves → Backup & merge → Choose file to import.'),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
 
   void _openHelp() {
     Navigator.of(context).push(

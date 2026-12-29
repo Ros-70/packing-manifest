@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../engine/box_qr.dart';
 import '../engine/engine.dart';
-import '../engine/qr_crypto.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
 import '../widgets/box_chips.dart';
@@ -36,7 +36,7 @@ class BoxDetailSheet extends StatelessWidget {
     }
     final b = box.first;
     final rt = routeText(b.from, b.to);
-    final qrText = encryptQrPayload(qrTextForBox(mv, b));
+    final qrText = boxQrPayload(mv, b);
 
     return Scaffold(
       appBar: AppBar(
@@ -56,7 +56,8 @@ class BoxDetailSheet extends StatelessWidget {
                   ),
                   child: QrImageView(
                     data: qrText,
-                    size: 168,
+                    size: 200,
+                    errorCorrectionLevel: QrErrorCorrectLevel.M,
                     backgroundColor: Colors.white,
                   ),
                 ),

@@ -3,7 +3,7 @@ description: "Packing Manifest — offline home-relocation packing tracker."
 publish_to: 'none'
 
 # Bump the build number (the digits after the +) on every release build.
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: ^3.6.0
@@ -55,6 +55,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/fonts/
 
 flutter_launcher_icons:
   android: true

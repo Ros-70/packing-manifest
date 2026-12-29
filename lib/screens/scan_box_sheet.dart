@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
 
-import '../engine/qr_crypto.dart';
+import '../engine/box_qr.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
 import '../widgets/toast.dart';
@@ -67,13 +67,13 @@ class _ScanBoxSheetState extends State<ScanBoxSheet> {
     final raw = capture.barcodes.isEmpty ? null : capture.barcodes.first.rawValue;
     if (raw == null) return;
     _handling = true;
-    final decoded = decryptQrPayload(raw);
+    final decoded = readBoxQr(raw);
     if (decoded == null) {
       showToast(context, "That doesn't look like a Packing Manifest QR code.");
       _handling = false;
       return;
     }
-    setState(() => _decodedText = decoded);
+    setState(() => _decodedText = decoded.text);
   }
 
   void _scanAnother() {

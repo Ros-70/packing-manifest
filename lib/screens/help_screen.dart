@@ -97,8 +97,12 @@ class HelpScreen extends StatelessWidget {
                 'creates one new combined list with both people\'s boxes; '
                 'neither person\'s original list is changed. "Export '
                 'everything" and "Delete ALL data" are for backing up or '
-                'wiping this phone\'s entire set of moves — both are rare, '
-                'and both ask for extra confirmation.',
+                'wiping this phone\'s entire set of moves. Before a restore or '
+                'a full wipe, the app keeps a safety copy, which you can bring '
+                'back from "Safety copies" on that same screen. Safety copies '
+                'go if you uninstall the app or lose the phone, so use '
+                '"Export everything" now and then and keep that file somewhere '
+                'else.',
           ),
           _Section(
             title: '📷 Photos',

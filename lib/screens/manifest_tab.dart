@@ -69,7 +69,7 @@ class ManifestTab extends StatelessWidget {
                     child: FilledButton(
                       style: FilledButton.styleFrom(backgroundColor: c.chip, foregroundColor: c.ink),
                       onPressed: () => Printing.layoutPdf(
-                        onLayout: (format) => buildManifestPdf(mv).save(),
+                        onLayout: (format) async => (await buildManifestPdf(mv)).save(),
                       ),
                       child: const Text('🖨️ Print'),
                     ),

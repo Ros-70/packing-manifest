@@ -7,8 +7,10 @@ import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../engine/engine.dart';
 import '../services/import_handler.dart';
 import '../state/app_state.dart';
+import '../storage/app_store.dart';
 import '../theme/app_colors.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/toast.dart';
@@ -68,8 +70,8 @@ class BackupScreen extends StatelessWidget {
       context,
       title: 'Delete ALL data?',
       message: 'Every move, box and task on this phone will be erased. A safety '
-          'copy is saved first, so this can be undone by re-importing it — but '
-          'only if you keep that copy safe.',
+          'copy is saved first, so you can undo this from "Safety copies" on '
+          'this screen.',
       confirmLabel: 'Delete everything',
       typeWord: 'DELETE',
       onConfirm: () async {
@@ -126,6 +128,7 @@ class BackupScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
+          const _SafetyCopies(),
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -154,6 +157,54 @@ class BackupScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Lists the automatic safety copies, or nothing at all if there are none.
+class _SafetyCopies extends StatelessWidget {
+  const _SafetyCopies();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    final c = context.colors;
+    return FutureBuilder<List<SafetyCopy>>(
+      future: state.listSafetyCopies(),
+      builder: (context, snapshot) {
+        final copies = snapshot.data ?? const <SafetyCopy>[];
+        if (copies.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: _Card(
+            title: 'Safety copies',
+            subtitle: 'Saved automatically just before a restore or "Delete ALL '
+                'data". They are only on this phone and go if you uninstall the '
+                'app, so still export a backup now and then.',
+            child: Column(
+              children: [
+                for (final copy in copies)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${fmtWhen(copy.savedAt.millisecondsSinceEpoch)}\n'
+                          '${copy.moveCount} move(s), ${copy.boxCount} box(es)',
+                          style: TextStyle(fontSize: 12, color: c.ink, height: 1.4),
+                        ),
+                      ),
+                      FilledButton(
+                        style: FilledButton.styleFrom(backgroundColor: c.chip, foregroundColor: c.ink),
+                        onPressed: () => handleImportPayload(context, copy.payload),
+                        child: const Text('Restore'),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

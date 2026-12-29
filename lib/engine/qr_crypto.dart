@@ -11,9 +11,11 @@
 // Construction: AES-256-CTR for confidentiality, plus an HMAC-SHA256 (of
 // the IV + ciphertext) for integrity — encrypt-then-MAC, checked before
 // ever attempting to decrypt, so a torn/dirty/foreign QR code fails
-// cleanly instead of "decrypting" to garbled text.
+// cleanly instead of "decrypting" to garbled text. The text is compressed
+// first, which keeps the printed code coarser and easier to scan.
 
 import 'dart:convert';
+import 'dart:io' show ZLibCodec;
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' as crypto;
@@ -22,7 +24,9 @@ import 'package:encrypt/encrypt.dart' as enc;
 /// Every Packing Manifest QR payload starts with this, so the scanner can
 /// tell "this is one of ours, decrypt it" apart from "this is someone
 /// else's QR code" before even trying.
-const String qrPayloadPrefix = 'PM1:';
+const String qrPayloadPrefix = 'PM2:';
+
+final _zlib = ZLibCodec(level: 9, raw: true);
 
 const int _ivLength = 16; // AES block size, required for CTR mode.
 const int _macLength = 16; // Truncated HMAC-SHA256 — still 128 bits.
@@ -65,7 +69,7 @@ bool _constantTimeEquals(List<int> a, List<int> b) {
 /// a QR code image.
 String encryptQrPayload(String plainText) {
   final iv = enc.IV.fromSecureRandom(_ivLength);
-  final cipherBytes = _cipher.encryptBytes(utf8.encode(plainText), iv: iv).bytes;
+  final cipherBytes = _cipher.encryptBytes(_zlib.encode(utf8.encode(plainText)), iv: iv).bytes;
   final mac = _hmac(iv.bytes, cipherBytes);
   final combined = Uint8List.fromList([...iv.bytes, ...cipherBytes, ...mac]);
   return '$qrPayloadPrefix${base64Url.encode(combined)}';
@@ -88,7 +92,7 @@ String? decryptQrPayload(String scanned) {
     if (!_constantTimeEquals(expectedMac, providedMac)) return null;
 
     final plainBytes = _cipher.decryptBytes(enc.Encrypted(cipherBytes), iv: enc.IV(iv));
-    return utf8.decode(plainBytes);
+    return utf8.decode(_zlib.decode(plainBytes));
   } catch (_) {
     return null;
   }

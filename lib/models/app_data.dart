@@ -1,3 +1,4 @@
+import '../util/uid.dart';
 import 'move.dart';
 import 'trash_entry.dart';
 
@@ -69,6 +70,24 @@ class AppData {
     }
     if (activeMoveId == null || !moves.any((m) => m.id == activeMoveId)) {
       activeMoveId = moves.first.id;
+    }
+    moves.forEach(_giveDuplicateIdsFreshOnes);
+  }
+
+  /// Versions before 1.1 could give two boxes in an imported list the same
+  /// id, which made deleting one of them delete both.
+  static void _giveDuplicateIdsFreshOnes(Move move) {
+    final boxIds = <String>{};
+    for (var i = 0; i < move.boxes.length; i++) {
+      if (!boxIds.add(move.boxes[i].id)) {
+        move.boxes[i] = move.boxes[i].withId(uid());
+      }
+    }
+    final taskIds = <String>{};
+    for (var i = 0; i < move.tasks.length; i++) {
+      if (!taskIds.add(move.tasks[i].id)) {
+        move.tasks[i] = move.tasks[i].withId(uid());
+      }
     }
   }
 

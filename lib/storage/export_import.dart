@@ -98,12 +98,14 @@ Future<Map<String, dynamic>> buildBackupExportPayload(
       in (trashJson['moves'] as List).cast<Map<String, dynamic>>()) {
     await _embedPhotosInMoveJson(tm['move'] as Map<String, dynamic>, photoStore);
   }
-  return {
-    'type': 'packing-manifest-backup',
-    'exportedAt': DateTime.now().millisecondsSinceEpoch,
-    'db': dbJson,
-  };
+  return wrapBackupPayload(dbJson);
 }
+
+Map<String, dynamic> wrapBackupPayload(Map<String, dynamic> dbJson) => {
+      'type': 'packing-manifest-backup',
+      'exportedAt': DateTime.now().millisecondsSinceEpoch,
+      'db': dbJson,
+    };
 
 /// Parses a single-move import payload's `move` object, decoding any
 /// embedded base64 photos back out to fresh local files.

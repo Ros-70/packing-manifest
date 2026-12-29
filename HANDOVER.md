@@ -1,6 +1,6 @@
 # Handover
 
-## Status: feature-complete, CI green (analyze + 59 tests + release APK build)
+## Status: feature-complete, CI green (analyze + 84 tests + release APK build)
 
 Built across one continuous session plus a round of usability feedback
 from R. Everything in the original spec
@@ -41,6 +41,18 @@ check first" below for what that still doesn't cover.
   own new in-app scanner (Labels tab → "📷 Scan a box's QR code") can.
   No labels had been printed yet, so there's no legacy-format fallback:
   every QR this app generates is encrypted, unconditionally.
+
+- 1.1.0: crash-safe saving, restorable safety copies, a warning before
+  unsaved box edits are lost, unique ids on import, readable and scannable
+  labels in any language, and mothballs on printouts (see DECISIONS.md).
+
+## Known issues, agreed for later updates
+
+- Privacy: the scanner library probably adds internet permission, Android
+  may back data up to Google, and deleted photos stay on the phone.
+- Photo caption cursor jumps; merging drops tasks and hides whose box is
+  whose; move details can't be edited; no duplicate-number warning.
+- Wanted: scan a label to tick a box Packed/Arrived; a "Not arrived" filter.
 
 ## What's done
 

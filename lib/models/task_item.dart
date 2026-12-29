@@ -26,6 +26,9 @@ class TaskItem {
         custom: custom ?? this.custom,
       );
 
+  TaskItem withId(String newId) => TaskItem(
+      id: newId, cat: cat, text: text, done: done, custom: custom);
+
   factory TaskItem.fromJson(Map<String, dynamic> json) => TaskItem(
         id: json['id'] as String,
         cat: json['cat'] as String? ?? 'before',
