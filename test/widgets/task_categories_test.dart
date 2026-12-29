@@ -32,7 +32,7 @@ void main() {
     await tester.tap(find.text('Tasks'));
     await settle(tester);
 
-    await tester.tap(find.text('⚙️ Manage categories'));
+    await tester.tap(find.text('Manage categories'));
     await settle(tester);
 
     await tester.enterText(find.widgetWithText(TextField, 'New category name'), 'Pets');
@@ -57,7 +57,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Tasks'));
     await settle(tester);
-    await tester.tap(find.text('⚙️ Manage categories'));
+    await tester.tap(find.text('Manage categories'));
     await settle(tester);
 
     expect(state.activeMove.taskCategories, hasLength(1));

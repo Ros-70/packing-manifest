@@ -9,6 +9,9 @@ class PMTheme {
   static ThemeData dark() => _build(AppColors.dark, Brightness.dark);
 
   static ThemeData _build(AppColors c, Brightness brightness) {
+    final textTheme = ThemeData(brightness: brightness)
+        .textTheme
+        .apply(bodyColor: c.ink, displayColor: c.ink);
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
@@ -32,6 +35,31 @@ class PMTheme {
         elevation: 0,
         surfaceTintColor: Colors.transparent,
       ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(64, 46),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          textStyle: textTheme.labelLarge!
+              .copyWith(fontSize: 14, fontWeight: FontWeight.w600),
+        ),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: c.accent,
+        foregroundColor: c.accentInk,
+        elevation: 3,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: c.card,
+        indicatorColor: c.accentSoft,
+        iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
+            size: 24,
+            color: states.contains(WidgetState.selected) ? c.accent : c.sub)),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: states.contains(WidgetState.selected) ? c.accent : c.sub)),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: c.bg,
@@ -52,9 +80,7 @@ class PMTheme {
         // Faint, so an example can't be mistaken for something filled in.
         hintStyle: TextStyle(color: c.sub.withValues(alpha: 0.6)),
       ),
-      textTheme: ThemeData(brightness: brightness)
-          .textTheme
-          .apply(bodyColor: c.ink, displayColor: c.ink),
+      textTheme: textTheme,
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.selected) ? c.card : c.card),

@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../models/box_item.dart';
 import '../models/move.dart';
+import 'box_items.dart';
 
 /// routeText(from, to) — ported verbatim.
 String routeText(String? from, String? to) {
@@ -76,7 +77,7 @@ List<BoxItem> sortedBoxes(Move move) {
   return list;
 }
 
-enum BoxFilter { all, essential, unpacked, notArrived, halt, nosticker }
+enum BoxFilter { all, essential, unpacked, notArrived, itemsOut, halt, nosticker }
 
 /// matchesFilter(box, filter) — ported verbatim.
 bool matchesFilter(BoxItem b, BoxFilter filter) {
@@ -87,6 +88,8 @@ bool matchesFilter(BoxItem b, BoxFilter filter) {
       return !b.packed;
     case BoxFilter.notArrived:
       return !b.arrived;
+    case BoxFilter.itemsOut:
+      return itemsTakenOut(b).isNotEmpty;
     case BoxFilter.halt:
       return b.haltStop;
     case BoxFilter.nosticker:

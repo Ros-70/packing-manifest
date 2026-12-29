@@ -3,11 +3,12 @@ import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../engine/box_qr.dart';
-import '../engine/engine.dart';
+import '../models/box_item.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_screen.dart';
-import '../widgets/box_chips.dart';
+import '../widgets/box_overview.dart';
+import '../widgets/locked_move_banner.dart';
 import '../widgets/photo_thumb.dart';
 import 'box_sheet.dart';
 
@@ -36,45 +37,24 @@ class BoxDetailSheet extends StatelessWidget {
       );
     }
     final b = box.first;
-    final rt = routeText(b.from, b.to);
-    final qrText = boxQrPayload(mv, b);
+    final locked = state.activeMoveLocked;
 
     return AppScreen(
-      title: '${b.kind.name == 'item' ? 'Item #' : 'Box #'}${b.number}',
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-        children: [
-          Center(
-            child: Column(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: QrImageView(
-                    data: qrText,
-                    size: 200,
-                    errorCorrectionLevel: QrErrorCorrectLevel.M,
-                    backgroundColor: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: 260,
-                  child: Text(
-                    "Scan with Packing Manifest's own scanner (Labels tab) to see this box's "
-                    'contents again — handy once boxes are stacked and unlabeled. This code is '
-                    "encrypted, so a generic QR scanner app can't read it.",
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 11, color: c.sub),
-                  ),
-                ),
-              ],
-            ),
+      title: '${b.kind == BoxKind.item ? 'Item' : 'Box'} #${b.number}',
+      actions: [
+        if (!locked)
+          TextButton.icon(
+            onPressed: () => _edit(context),
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            label: const Text('Edit'),
           ),
-          const SizedBox(height: 14),
+        const SizedBox(width: 8),
+      ],
+      bottomBar: locked ? null : PackedArrivedButtons(box: b),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        children: [
+          const LockedMoveBanner(),
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -82,28 +62,7 @@ class BoxDetailSheet extends StatelessWidget {
               border: Border.all(color: c.line),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (rt.isNotEmpty)
-                  Text(rt, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.ink)),
-                if (rt.isNotEmpty) const SizedBox(height: 6),
-                Text(
-                  b.contents.isNotEmpty ? b.contents : 'No contents listed',
-                  style: TextStyle(fontSize: 13, color: c.sub),
-                ),
-                if (b.haltStop) ...[
-                  const SizedBox(height: 9),
-                  Text(
-                    '⏸ ${b.haltDone ? 'Repacked at halt' : 'Open at the interim halt'}'
-                    '${b.haltNotes.isNotEmpty ? ' — ${b.haltNotes}' : ''}',
-                    style: TextStyle(fontSize: 12.5, color: c.star),
-                  ),
-                ],
-                const SizedBox(height: 9),
-                Wrap(spacing: 5, runSpacing: 5, children: boxStatusChips(b)),
-              ],
-            ),
+            child: BoxOverview(box: b),
           ),
           if (b.photos.isNotEmpty) ...[
             const SizedBox(height: 10),
@@ -138,33 +97,40 @@ class BoxDetailSheet extends StatelessWidget {
               ],
             ),
           ],
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              if (!state.activeMoveLocked) ...[
-                Expanded(
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(backgroundColor: c.chip, foregroundColor: c.ink),
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      showBoxSheet(context, boxId: b.id);
-                    },
-                    child: const Text('✏️ Edit'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-              ],
-              Expanded(
-                child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: c.accent, foregroundColor: c.accentInk),
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('Close'),
-                ),
+          const SizedBox(height: 18),
+          Center(
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: Border.all(color: c.line),
+                borderRadius: BorderRadius.circular(14),
               ),
-            ],
+              child: QrImageView(
+                data: boxQrPayload(mv, b),
+                size: 200,
+                errorCorrectionLevel: QrErrorCorrectLevel.M,
+                backgroundColor: Colors.white,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'The same code as on the printed label. Only Packing Manifest can read it.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12, color: c.sub),
           ),
         ],
       ),
     );
+  }
+
+  /// Comes back to this screen after saving, or to the list after deleting.
+  Future<void> _edit(BuildContext context) async {
+    final state = context.read<AppState>();
+    await showBoxSheet(context, boxId: boxId);
+    if (context.mounted && !state.activeMove.boxes.any((b) => b.id == boxId)) {
+      Navigator.of(context).pop();
+    }
   }
 }

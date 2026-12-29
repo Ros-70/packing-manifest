@@ -1,6 +1,6 @@
 # Handover
 
-## Status: feature-complete, CI green (analyze + 111 tests + release APK build)
+## Status: feature-complete, CI green (analyze + 125 tests + release APK build)
 
 Built across one continuous session plus a round of usability feedback
 from R. Everything in the original spec
@@ -50,6 +50,8 @@ check first" below for what that still doesn't cover.
   scan a label to tick a box Packed or Arrived, "Not arrived" filter,
   duplicate-number warnings, editable move details, merging keeps tasks and
   shows who packed each box.
+- 1.3.0: mark items as taken out of a stored box and put back later, start a
+  move with an old move's boxes, a cleaner look, and a rewritten user guide.
 
 ## Not yet tried on a real phone
 

@@ -7,6 +7,7 @@ import '../state/app_state.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_screen.dart';
 import '../widgets/confirm_dialog.dart';
+import '../widgets/empty_state.dart';
 import '../widgets/toast.dart';
 
 class TrashScreen extends StatelessWidget {
@@ -30,16 +31,7 @@ class TrashScreen extends StatelessWidget {
               style: TextStyle(fontSize: 12, color: c.sub)),
           const SizedBox(height: 10),
           if (total == 0)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 40),
-              child: Column(
-                children: [
-                  const Text('🗑', style: TextStyle(fontSize: 34)),
-                  const SizedBox(height: 8),
-                  Text('Trash is empty.', style: TextStyle(fontSize: 13, color: c.sub)),
-                ],
-              ),
-            )
+            const EmptyState(icon: Icons.delete_outline, text: 'Trash is empty.')
           else ...[
             for (final t in moves) _TrashedMoveCard(entry: t),
             for (final t in boxes) _TrashedBoxCard(entry: t),
@@ -91,7 +83,7 @@ class _TrashedMoveCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('📦 Move: ${entry.move.name}',
+          Text('Move: ${entry.move.name}',
               style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: c.ink)),
           const SizedBox(height: 3),
           Text('${entry.move.boxes.length} box(es) · deleted ${fmtWhen(entry.deletedAt)}',
@@ -156,7 +148,7 @@ class _TrashedBoxCard extends StatelessWidget {
             TextSpan(
               children: [
                 TextSpan(
-                    text: '${entry.box.kind.name == "item" ? "🚲" : "📦"} #${entry.box.number} ',
+                    text: '${entry.box.kind.name == "item" ? "Item" : "Box"} #${entry.box.number} ',
                     style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: c.ink)),
                 TextSpan(
                     text: 'from "${entry.moveName}"',

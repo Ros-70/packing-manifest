@@ -48,11 +48,11 @@ void main() {
     ),
     'box details': (
       () => BoxDetailSheet(boxId: state.activeMove.boxes.first.id),
-      find.text('Close'),
+      find.textContaining('Only Packing Manifest can read it'),
     ),
     'backup': (() => const BackupScreen(), find.text('Delete ALL data')),
     'trash': (() => const TrashScreen(), find.text('Empty trash permanently')),
-    'help': (() => const HelpScreen(), find.text('◐ Light / Dark')),
+    'help': (() => const HelpScreen(), find.text('Light and dark')),
   };
 
   for (final MapEntry(key: name, value: (build, last)) in screens.entries) {
@@ -70,7 +70,7 @@ void main() {
       expect(tester.getRect(last).bottom,
           lessThan(screenHeight - navigationButtons));
       expect(tester.getRect(find.byType(ListView).first).bottom,
-          screenHeight - navigationButtons);
+          lessThanOrEqualTo(screenHeight - navigationButtons));
     });
   }
 

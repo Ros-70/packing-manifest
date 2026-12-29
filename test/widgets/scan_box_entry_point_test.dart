@@ -35,10 +35,10 @@ void main() {
     await tester.tap(find.text('Labels'));
     await settle(tester);
 
-    expect(find.text("📷 Scan a box's QR code"), findsOneWidget);
+    expect(find.text('Scan a box label'), findsOneWidget);
     expect(state.scanExplainerShown, false);
 
-    await tester.tap(find.text("📷 Scan a box's QR code"));
+    await tester.tap(find.text('Scan a box label'));
     await settle(tester);
 
     expect(find.text('Camera access'), findsOneWidget);

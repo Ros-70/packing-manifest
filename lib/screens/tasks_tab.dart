@@ -7,7 +7,6 @@ import '../theme/app_colors.dart';
 import '../widgets/locked_move_banner.dart';
 import '../widgets/toast.dart';
 import 'category_manager_sheet.dart';
-import 'task_sheet.dart';
 
 class TasksTab extends StatelessWidget {
   const TasksTab({super.key});
@@ -22,7 +21,7 @@ class TasksTab extends StatelessWidget {
     final left = mv.tasks.length - done;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 90),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 96),
       children: [
         const LockedMoveBanner(),
         Row(
@@ -44,27 +43,11 @@ class TasksTab extends StatelessWidget {
               _TaskRow(task: t, locked: locked),
           ],
         ],
-        const SizedBox(height: 4),
-        FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: c.chip,
-            foregroundColor: c.ink,
-            minimumSize: const Size.fromHeight(44),
-          ),
-          onPressed: () {
-            if (locked) {
-              showToast(context, lockedMoveToastMessage);
-            } else {
-              showAddTaskSheet(context);
-            }
-          },
-          child: const Text('+ Add custom task'),
-        ),
         const SizedBox(height: 8),
-        FilledButton(
+        FilledButton.icon(
           style: FilledButton.styleFrom(
             backgroundColor: c.chip,
-            foregroundColor: c.ink,
+            foregroundColor: c.ink, iconColor: c.ink,
             minimumSize: const Size.fromHeight(44),
           ),
           onPressed: () {
@@ -74,7 +57,8 @@ class TasksTab extends StatelessWidget {
               showCategoryManagerSheet(context);
             }
           },
-          child: const Text('⚙️ Manage categories'),
+          icon: const Icon(Icons.tune, size: 20),
+          label: const Text('Manage categories'),
         ),
       ],
     );
@@ -125,19 +109,22 @@ class _TaskRow extends StatelessWidget {
       }
     }
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-      decoration: BoxDecoration(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
         color: c.card,
-        border: Border.all(color: c.line),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          GestureDetector(
-            onTap: () => guarded(() => state.toggleTaskDone(task.id)),
-            child: Container(
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          side: BorderSide(color: c.line),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: InkWell(
+          onTap: () => guarded(() => state.toggleTaskDone(task.id)),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 5, 2, 5),
+            child: Row(
+              children: [
+            Container(
               width: 22,
               height: 22,
               decoration: BoxDecoration(
@@ -149,8 +136,7 @@ class _TaskRow extends StatelessWidget {
                   ? const Icon(Icons.check, size: 14, color: Colors.white)
                   : null,
             ),
-          ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(
             child: Text(
               task.text,
@@ -163,9 +149,20 @@ class _TaskRow extends StatelessWidget {
           ),
           IconButton(
             icon: Icon(Icons.close, size: 16, color: c.sub),
-            onPressed: () => guarded(() => state.deleteTask(task.id)),
+            tooltip: 'Delete task',
+            onPressed: () => guarded(() async {
+              final index = state.activeMove.tasks.indexOf(task);
+              await state.deleteTask(task.id);
+              if (context.mounted) {
+                showToast(context, 'Task deleted',
+                    onUndo: () => state.restoreTask(task, index));
+              }
+            }),
           ),
-        ],
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:packing_manifest/screens/box_sheet.dart';
 import 'package:packing_manifest/state/app_state.dart';
 
 import '../test_helpers/fake_path_provider.dart';
@@ -38,7 +39,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.add));
     await settle(tester);
 
-    expect(find.text('Add box'), findsNothing);
+    expect(find.byType(BoxSheet), findsNothing);
     expect(find.textContaining('reopen it'), findsOneWidget);
   });
 }

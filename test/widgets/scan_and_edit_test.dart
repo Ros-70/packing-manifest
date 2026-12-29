@@ -82,7 +82,7 @@ void main() {
     useTallViewport(tester);
     await tester.pumpWidget(wrapAppShell(state));
     await settle(tester);
-    expect(find.text('👤 Priya'), findsWidgets);
+    expect(find.text('Priya'), findsWidgets);
     await tester.tap(find.byType(FloatingActionButton));
     await settle(tester);
 

@@ -28,7 +28,7 @@ void main() {
     await settle(tester);
 
     expect(find.text('Boxes'), findsOneWidget);
-    expect(find.text('No boxes yet. Tap + to add your first box.'), findsOneWidget);
+    expect(find.text('No boxes yet. Tap "Add box" to start your list.'), findsOneWidget);
 
     await tester.tap(find.text('Tasks'));
     await settle(tester);

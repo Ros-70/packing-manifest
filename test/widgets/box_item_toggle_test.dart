@@ -35,7 +35,7 @@ void main() {
     expect(find.text('BOX NUMBER / LABEL'), findsOneWidget);
     expect(find.text('CONTENTS'), findsOneWidget);
 
-    await tester.tap(find.text('🚲 Standalone item'));
+    await tester.tap(find.text('Standalone item'));
     await settle(tester);
 
     expect(find.text('ITEM NUMBER / TAG'), findsOneWidget);

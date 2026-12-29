@@ -23,7 +23,7 @@ class LockedMoveBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Text('🔒', style: TextStyle(fontSize: 14, color: c.sub)),
+          Icon(Icons.lock_outline, size: 18, color: c.sub),
           const SizedBox(width: 8),
           Expanded(
             child: Text(

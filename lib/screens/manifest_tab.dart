@@ -8,6 +8,7 @@ import '../pdfgen/pdf_builder.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
 import '../widgets/box_row.dart';
+import '../widgets/empty_state.dart';
 import '../widgets/toast.dart';
 
 class ManifestTab extends StatelessWidget {
@@ -26,7 +27,7 @@ class ManifestTab extends StatelessWidget {
     final boxes = sortedBoxes(mv);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 90),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
       children: [
         Row(
           children: [
@@ -49,29 +50,31 @@ class ManifestTab extends StatelessWidget {
               Text('Full manifest',
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.ink)),
               const SizedBox(height: 6),
-              Text('Every box across this move, in one list — for sharing with movers or keeping as a backup.',
+              Text('Every box across this move, in one list — to share or keep on paper.',
                   style: TextStyle(fontSize: 12, color: c.sub)),
               const SizedBox(height: 10),
               Row(
                 children: [
                   Expanded(
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(backgroundColor: c.chip, foregroundColor: c.ink),
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(backgroundColor: c.chip, foregroundColor: c.ink, iconColor: c.ink),
                       onPressed: () async {
                         await Clipboard.setData(ClipboardData(text: manifestCopyText(mv)));
                         if (context.mounted) showToast(context, 'Manifest copied');
                       },
-                      child: const Text('📋 Copy as text'),
+                      icon: const Icon(Icons.copy, size: 18),
+                      label: const Text('Copy as text'),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(backgroundColor: c.chip, foregroundColor: c.ink),
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(backgroundColor: c.chip, foregroundColor: c.ink, iconColor: c.ink),
                       onPressed: () => Printing.layoutPdf(
                         onLayout: (format) async => (await buildManifestPdf(mv)).save(),
                       ),
-                      child: const Text('🖨️ Print'),
+                      icon: const Icon(Icons.print_outlined, size: 18),
+                      label: const Text('Print'),
                     ),
                   ),
                 ],
@@ -81,16 +84,8 @@ class ManifestTab extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         if (boxes.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 40),
-            child: Column(
-              children: [
-                const Text('📋', style: TextStyle(fontSize: 34)),
-                const SizedBox(height: 8),
-                Text('No boxes in this move yet.', style: TextStyle(fontSize: 13, color: c.sub)),
-              ],
-            ),
-          )
+          const EmptyState(
+              icon: Icons.description_outlined, text: 'No boxes in this move yet.')
         else
           for (final b in boxes) BoxRow(box: b, showPhotoCount: false),
       ],

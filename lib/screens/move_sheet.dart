@@ -43,6 +43,8 @@ class _MoveSheetState extends State<_MoveSheet> {
     super.dispose();
   }
 
+  Move? _boxesFrom;
+
   Future<void> _pickDate() async {
     final first = DateTime(2000), last = DateTime(2100);
     final current = DateTime.tryParse(_date.text);
@@ -81,6 +83,7 @@ class _MoveSheetState extends State<_MoveSheet> {
         date: _date.text.trim(),
         halt: _halt.text.trim(),
         ownerName: _owner.text.trim(),
+        boxesFrom: _boxesFrom,
       );
     }
     if (!mounted) return;
@@ -91,6 +94,9 @@ class _MoveSheetState extends State<_MoveSheet> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final movesWithBoxes = widget.editing != null
+        ? const <Move>[]
+        : context.read<AppState>().data.moves.where((m) => m.boxes.isNotEmpty).toList();
     return SafeArea(
       child: Container(
         decoration: BoxDecoration(
@@ -130,6 +136,32 @@ class _MoveSheetState extends State<_MoveSheet> {
                     child: const Text('Clear date'),
                   ),
                 ),
+              if (movesWithBoxes.isNotEmpty) ...[
+                _FieldLabel('Start with the boxes from'),
+                DropdownButtonFormField<Move?>(
+                  isExpanded: true,
+                  value: _boxesFrom,
+                  items: [
+                    const DropdownMenuItem(value: null, child: Text('None — start empty')),
+                    for (final m in movesWithBoxes)
+                      DropdownMenuItem(
+                        value: m,
+                        child: Text('${m.name} (${m.boxes.length})',
+                            overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                  onChanged: (m) => setState(() => _boxesFrom = m),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(2, 6, 2, 10),
+                  child: Text(
+                    'For moving again with the same boxes. Copies them with their '
+                    'contents and photos, remembers what was taken out of each, '
+                    'and their printed labels keep working.',
+                    style: TextStyle(fontSize: 12, color: c.sub, height: 1.4),
+                  ),
+                ),
+              ],
               const SizedBox(height: 4),
               FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: c.accent, foregroundColor: c.accentInk),
@@ -150,6 +182,20 @@ class _MoveSheetState extends State<_MoveSheet> {
   }
 }
 
+class _FieldLabel extends StatelessWidget {
+  final String text;
+  const _FieldLabel(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4, left: 2),
+      child: Text(text.toUpperCase(),
+          style: TextStyle(fontSize: 11, color: context.colors.sub)),
+    );
+  }
+}
+
 class _Field extends StatelessWidget {
   final String label;
   final TextEditingController controller;
@@ -160,16 +206,12 @@ class _Field extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 4, left: 2),
-            child: Text(label.toUpperCase(), style: TextStyle(fontSize: 11, color: c.sub)),
-          ),
+          _FieldLabel(label),
           TextField(
             controller: controller,
             enabled: enabled,

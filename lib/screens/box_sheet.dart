@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../engine/box_items.dart';
 import '../engine/engine.dart';
 import '../models/box_item.dart';
 import '../models/photo.dart';
@@ -125,6 +126,9 @@ class _BoxSheetState extends State<BoxSheet> {
       photos: _photos,
       sourceOwner: _original?.sourceOwner,
       labelId: _original?.labelId,
+      takenOut: _original == null || _kind == BoxKind.item
+          ? const []
+          : takenOutAfterEdit(_original!, _contents.text.trim()),
     );
   }
 
@@ -234,15 +238,35 @@ class _BoxSheetState extends State<BoxSheet> {
         title: _isEditing
             ? '${isItem ? 'Edit item #' : 'Edit box #'}${_original?.number ?? ''}'
             : (isItem ? 'Add standalone item' : 'Add box'),
+        bottomBar: Row(
+          children: [
+            Expanded(
+              child: FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: c.chip, foregroundColor: c.ink),
+                onPressed: _confirmLeave,
+                child: const Text('Cancel'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              flex: 2,
+              child: FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: c.accent, foregroundColor: c.accentInk),
+                onPressed: _save,
+                child: Text(isItem ? 'Save item' : 'Save box'),
+              ),
+            ),
+          ],
+        ),
         body: ListView(
           key: const Key('boxSheetList'),
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
           children: [
             Row(
               children: [
                 Expanded(
                   child: _SegButton(
-                    label: '📦 Box',
+                    label: 'Box',
                     active: !isItem,
                     onTap: () => setState(() => _kind = BoxKind.box),
                   ),
@@ -250,7 +274,7 @@ class _BoxSheetState extends State<BoxSheet> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: _SegButton(
-                    label: '🚲 Standalone item',
+                    label: 'Standalone item',
                     active: isItem,
                     onTap: () => setState(() => _kind = BoxKind.item),
                   ),
@@ -291,11 +315,19 @@ class _BoxSheetState extends State<BoxSheet> {
               decoration: InputDecoration(
                 hintText: isItem
                     ? 'e.g. Hero cycle, red, helmet strapped to frame'
-                    : 'Plates, pots, pans, spice jars…',
+                    : 'e.g. Plates, pots, pans, spice jars',
               ),
             ),
-            const SizedBox(height: 14),
-            _FieldLabel('Photos (optional — more than one allowed)'),
+            const SizedBox(height: 6),
+            if (!isItem)
+              Padding(
+                padding: const EdgeInsets.only(left: 2, bottom: 14),
+                child: Text(
+                  'Put a comma between items, so each can be marked as taken out later.',
+                  style: TextStyle(fontSize: 12, color: c.sub),
+                ),
+              ),
+            _FieldLabel('Photos (optional)'),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -312,103 +344,92 @@ class _BoxSheetState extends State<BoxSheet> {
               ],
             ),
             const SizedBox(height: 14),
-            _ToggleFlag(
-              label: '⚠️ Fragile',
-              value: _fragile,
-              onChanged: (v) => setState(() => _fragile = v),
-            ),
-            if (_fragile)
+            _FieldLabel('Handling'),
+            _SwitchCard(children: [
               _ToggleFlag(
-                label: '🏷️ Fragile sticker attached on box',
-                value: _sticker,
-                onChanged: (v) => setState(() => _sticker = v),
+                icon: Icons.wine_bar_outlined,
+                label: 'Fragile',
+                value: _fragile,
+                onChanged: (v) => setState(() => _fragile = v),
               ),
-            _ToggleFlag(
-              label: '⭐ Essentials — need this first',
-              value: _essential,
-              onChanged: (v) => setState(() => _essential = v),
-            ),
-            _ToggleFlag(
-              label: '📦 Packed',
-              value: _packed,
-              onChanged: (v) => setState(() => _packed = v),
-            ),
-            _ToggleFlag(
-              label: '🛡️ Mothballs added',
-              value: _mothballs,
-              onChanged: (v) => setState(() => _mothballs = v),
-            ),
-            _ToggleFlag(
-              label: '⏸ Stops at interim halt (partial unpack)',
-              value: _halt,
-              onChanged: (v) => setState(() => _halt = v),
-            ),
-            if (_halt) ...[
-              const SizedBox(height: 6),
-              _FieldLabel('What to take out at the halt'),
-              TextField(
-                controller: _haltNotes,
-                maxLines: 2,
-                // See the Contents field above for why these are off.
-                autocorrect: false,
-                enableSuggestions: false,
-                decoration: const InputDecoration(
-                  hintText: 'e.g. Winter clothes, spare bedsheets',
+              if (_fragile)
+                _ToggleFlag(
+                  icon: Icons.label_outline,
+                  label: 'Fragile sticker is on the box',
+                  value: _sticker,
+                  onChanged: (v) => setState(() => _sticker = v),
                 ),
-              ),
-              const SizedBox(height: 8),
               _ToggleFlag(
-                label: '↺ Reopened & repacked at halt',
-                value: _haltDone,
-                onChanged: (v) => setState(() => _haltDone = v),
+                icon: Icons.star_outline,
+                label: 'Essentials — needed first',
+                value: _essential,
+                onChanged: (v) => setState(() => _essential = v),
               ),
-            ],
-            _ToggleFlag(
-              label: '✅ Arrived at destination',
-              value: _arrived,
-              onChanged: (v) => setState(() => _arrived = v),
-            ),
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: c.accent,
-                  foregroundColor: c.accentInk,
-                  padding: const EdgeInsets.symmetric(vertical: 13),
-                ),
-                onPressed: _save,
-                child: const Text('Save box', style: TextStyle(fontWeight: FontWeight.w600)),
+              _ToggleFlag(
+                icon: Icons.shield_outlined,
+                label: 'Mothballs added',
+                value: _mothballs,
+                onChanged: (v) => setState(() => _mothballs = v),
               ),
-            ),
-            if (_isEditing) ...[
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: c.dangerSoft,
-                    foregroundColor: c.danger,
-                    padding: const EdgeInsets.symmetric(vertical: 13),
+              _ToggleFlag(
+                icon: Icons.pause_circle_outline,
+                label: 'To be opened at the interim halt',
+                value: _halt,
+                onChanged: (v) => setState(() => _halt = v),
+              ),
+              if (_halt) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _FieldLabel('What to take out at the halt'),
+                      TextField(
+                        controller: _haltNotes,
+                        maxLines: 2,
+                        // See the Contents field above for why these are off.
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        decoration: const InputDecoration(
+                          hintText: 'e.g. Winter clothes, spare bedsheets',
+                        ),
+                      ),
+                    ],
                   ),
-                  onPressed: _delete,
-                  child: const Text('Delete box', style: TextStyle(fontWeight: FontWeight.w600)),
                 ),
+                _ToggleFlag(
+                  icon: Icons.replay,
+                  label: 'Opened and repacked at the halt',
+                  value: _haltDone,
+                  onChanged: (v) => setState(() => _haltDone = v),
+                ),
+              ],
+            ]),
+            const SizedBox(height: 14),
+            _FieldLabel('Progress'),
+            _SwitchCard(children: [
+              _ToggleFlag(
+                icon: Icons.inventory_2_outlined,
+                label: 'Packed',
+                value: _packed,
+                onChanged: (v) => setState(() => _packed = v),
+              ),
+              _ToggleFlag(
+                icon: Icons.home_outlined,
+                label: 'Arrived at destination',
+                value: _arrived,
+                onChanged: (v) => setState(() => _arrived = v),
+              ),
+            ]),
+            if (_isEditing) ...[
+              const SizedBox(height: 14),
+              TextButton.icon(
+                style: TextButton.styleFrom(foregroundColor: c.danger),
+                onPressed: _delete,
+                icon: const Icon(Icons.delete_outline, size: 20),
+                label: Text(isItem ? 'Delete item' : 'Delete box'),
               ),
             ],
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: c.chip,
-                  foregroundColor: c.ink,
-                  padding: const EdgeInsets.symmetric(vertical: 13),
-                ),
-                onPressed: _confirmLeave,
-                child: const Text('Cancel', style: TextStyle(fontWeight: FontWeight.w600)),
-              ),
-            ),
           ],
         ),
       ),
@@ -503,31 +524,58 @@ class _RoomField extends StatelessWidget {
   }
 }
 
-class _ToggleFlag extends StatelessWidget {
-  final String label;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  const _ToggleFlag({required this.label, required this.value, required this.onChanged});
+/// A card of [_ToggleFlag]s with a line between each.
+class _SwitchCard extends StatelessWidget {
+  final List<Widget> children;
+  const _SwitchCard({required this.children});
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: c.bg,
-        border: Border.all(color: c.line),
-        borderRadius: BorderRadius.circular(11),
+    return Material(
+      color: c.card,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        side: BorderSide(color: c.line),
+        borderRadius: BorderRadius.circular(14),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Column(
         children: [
-          Expanded(child: Text(label, style: TextStyle(fontSize: 13.5, color: c.ink))),
-          Switch(value: value, onChanged: onChanged, activeColor: c.accentInk, activeTrackColor: c.accent),
+          for (final (i, child) in children.indexed) ...[
+            if (i > 0) Divider(height: 1, color: c.line),
+            child,
+          ],
         ],
       ),
+    );
+  }
+}
+
+class _ToggleFlag extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  const _ToggleFlag({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return SwitchListTile(
+      dense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+      secondary: Icon(icon, size: 22, color: value ? c.accent : c.sub),
+      title: Text(label, style: TextStyle(fontSize: 14, color: c.ink)),
+      value: value,
+      onChanged: onChanged,
+      activeColor: c.accentInk,
+      activeTrackColor: c.accent,
     );
   }
 }

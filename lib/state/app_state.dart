@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../engine/box_items.dart';
 import '../engine/engine.dart';
 import '../engine/merge_tasks.dart';
 import '../models/app_data.dart';
@@ -157,9 +158,13 @@ class AppState extends ChangeNotifier {
     String date = '',
     String halt = '',
     String ownerName = '',
+    Move? boxesFrom,
   }) async {
     final m = Move.fresh(name,
         from: from, to: to, date: date, halt: halt, ownerName: ownerName);
+    if (boxesFrom != null) {
+      m.boxes.addAll(boxesFrom.boxes.map((b) => b.readyForNextMove()));
+    }
     _data.moves.add(m);
     _data.activeMoveId = m.id;
     resetBoxSearchAndFilter();
@@ -252,6 +257,23 @@ class AppState extends ChangeNotifier {
     await _persist();
   }
 
+  /// Deliberately allowed when the move is marked done: a box is often opened
+  /// long after moving in, and this doesn't change the list itself.
+  Future<void> toggleItemTakenOut(String boxId, int itemIndex) =>
+      _setTakenOut(boxId, (b) => withItemToggled(b, itemIndex));
+
+  Future<void> putAllItemsBack(String boxId) => _setTakenOut(boxId, (_) => []);
+
+  Future<void> _setTakenOut(
+      String boxId, List<String> Function(BoxItem) change) async {
+    final mv = activeMove;
+    final idx = mv.boxes.indexWhere((b) => b.id == boxId);
+    if (idx == -1) return;
+    mv.boxes[idx] = mv.boxes[idx].copyWith(takenOut: change(mv.boxes[idx]));
+    _touchEdit(mv);
+    await _persist();
+  }
+
   Future<void> toggleFragileSticker(String boxId) async {
     if (activeMoveLocked) return;
     final mv = activeMove;
@@ -300,6 +322,14 @@ class AppState extends ChangeNotifier {
     if (activeMoveLocked) return;
     final mv = activeMove;
     mv.tasks.removeWhere((t) => t.id == taskId);
+    await _persist();
+  }
+
+  /// Undoes [deleteTask].
+  Future<void> restoreTask(TaskItem task, int index) async {
+    if (activeMoveLocked) return;
+    final tasks = activeMove.tasks;
+    tasks.insert(index.clamp(0, tasks.length), task);
     await _persist();
   }
 

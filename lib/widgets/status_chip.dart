@@ -7,10 +7,11 @@ enum ChipKind { neutral, fragile, essential, packed, halt, haltDone, noSticker, 
 /// The small pill-shaped status chip used on box rows, labels, and the box
 /// detail view — mirrors the prototype's `.chip` / `.chip.on-*` classes.
 class StatusChip extends StatelessWidget {
+  final IconData? icon;
   final String label;
   final ChipKind kind;
 
-  const StatusChip({super.key, required this.label, this.kind = ChipKind.neutral});
+  const StatusChip({super.key, this.icon, required this.label, this.kind = ChipKind.neutral});
 
   @override
   Widget build(BuildContext context) {
@@ -53,8 +54,19 @@ class StatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-      child: Text(label,
-          style: TextStyle(fontSize: 11, color: fg, fontWeight: FontWeight.w600)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 13, color: fg),
+            const SizedBox(width: 4),
+          ],
+          Flexible(
+            child: Text(label,
+                style: TextStyle(fontSize: 11, color: fg, fontWeight: FontWeight.w600)),
+          ),
+        ],
+      ),
     );
   }
 }

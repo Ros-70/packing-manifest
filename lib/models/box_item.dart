@@ -31,6 +31,10 @@ class BoxItem {
   /// printed label carries, which stays the same however often it's copied.
   final String? labelId;
 
+  /// Items taken out while the rest stayed packed away, worded as in
+  /// [contents]. Read and changed through `engine/box_items.dart`.
+  final List<String> takenOut;
+
   BoxItem({
     required this.id,
     required this.number,
@@ -50,6 +54,7 @@ class BoxItem {
     List<BoxPhoto>? photos,
     this.sourceOwner,
     this.labelId,
+    this.takenOut = const [],
   }) : photos = photos ?? [];
 
   /// The id inside this box's QR code.
@@ -72,6 +77,7 @@ class BoxItem {
     bool? mothballs,
     List<BoxPhoto>? photos,
     String? sourceOwner,
+    List<String>? takenOut,
   }) {
     return BoxItem(
       id: id,
@@ -92,11 +98,25 @@ class BoxItem {
       photos: photos ?? this.photos,
       sourceOwner: sourceOwner ?? this.sourceOwner,
       labelId: labelId,
+      takenOut: takenOut ?? this.takenOut,
     );
   }
 
   /// A copy for another list, still matched by the original's label.
   BoxItem copyWithFreshId() => _withIds(uid(), qrId);
+
+  /// This box at the start of another move: not packed or arrived yet, and
+  /// standing in the room it was last moved to. What was taken out of it is
+  /// remembered, so it can be put back.
+  BoxItem readyForNextMove() => copyWithFreshId().copyWith(
+        from: to.isNotEmpty ? to : from,
+        to: '',
+        packed: false,
+        arrived: false,
+        haltStop: false,
+        haltNotes: '',
+        haltDone: false,
+      );
 
   BoxItem withId(String newId) => _withIds(newId, labelId);
 
@@ -119,6 +139,7 @@ class BoxItem {
         photos: photos,
         sourceOwner: sourceOwner,
         labelId: newLabelId,
+        takenOut: takenOut,
       );
 
   factory BoxItem.fromJson(Map<String, dynamic> json) => BoxItem(
@@ -142,6 +163,7 @@ class BoxItem {
             .toList(),
         sourceOwner: json['sourceOwner'] as String?,
         labelId: json['labelId'] as String?,
+        takenOut: (json['takenOut'] as List<dynamic>? ?? []).cast<String>().toList(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -163,5 +185,6 @@ class BoxItem {
         'photos': photos.map((p) => p.toJson()).toList(),
         if (sourceOwner != null) 'sourceOwner': sourceOwner,
         if (labelId != null) 'labelId': labelId,
+        if (takenOut.isNotEmpty) 'takenOut': takenOut,
       };
 }

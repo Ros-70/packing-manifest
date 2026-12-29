@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../engine/engine.dart';
+import '../models/app_data.dart';
 import '../state/app_state.dart';
 import '../storage/app_store.dart';
 import '../theme/app_colors.dart';
@@ -98,11 +99,14 @@ class _AppShellState extends State<AppShell> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+              padding: const EdgeInsets.fromLTRB(16, 10, 6, 10),
               child: Row(
                 children: [
-                  _IconBtn(icon: '❓', tooltip: 'Help', onTap: _openHelp),
-                  const SizedBox(width: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.asset('icon/app_icon_192.png', width: 42, height: 42),
+                  ),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -112,7 +116,10 @@ class _AppShellState extends State<AppShell> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                                fontSize: 17, color: c.ink, height: 1.25)),
+                                fontSize: 17,
+                                fontWeight: FontWeight.w600,
+                                color: c.ink,
+                                height: 1.25)),
                         Text(subParts.join(' · '),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -120,11 +127,19 @@ class _AppShellState extends State<AppShell> {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  _IconBtn(
-                    icon: '◐',
-                    tooltip: 'Theme',
-                    onTap: () => context.read<AppState>().toggleTheme(),
+                  IconButton(
+                    tooltip: 'Light or dark',
+                    icon: Icon(
+                        state.data.theme == AppTheme.dark
+                            ? Icons.light_mode_outlined
+                            : Icons.dark_mode_outlined,
+                        color: c.sub),
+                    onPressed: () => context.read<AppState>().toggleTheme(),
+                  ),
+                  IconButton(
+                    tooltip: 'User guide',
+                    icon: Icon(Icons.help_outline, color: c.sub),
+                    onPressed: _openHelp,
                   ),
                 ],
               ),
@@ -143,16 +158,16 @@ class _AppShellState extends State<AppShell> {
                       MovesTab(),
                     ],
                   ),
-                  if (_tabIndex != 4)
+                  if (_tabIndex <= 1)
                     Positioned(
                       right: 16,
                       bottom: 16,
-                      child: FloatingActionButton(
+                      child: FloatingActionButton.extended(
                         heroTag: 'fab',
-                        backgroundColor: c.accent,
-                        foregroundColor: c.accentInk,
                         onPressed: _onFabPressed,
-                        child: const Icon(Icons.add, size: 28),
+                        icon: const Icon(Icons.add),
+                        label: Text(_tabIndex == 1 ? 'Add task' : 'Add box',
+                            style: const TextStyle(fontWeight: FontWeight.w600)),
                       ),
                     ),
                 ],
@@ -164,44 +179,22 @@ class _AppShellState extends State<AppShell> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tabIndex,
         onDestinationSelected: (i) => setState(() => _tabIndex = i),
-        backgroundColor: c.card,
-        indicatorColor: c.accentSoft,
         destinations: const [
-          NavigationDestination(icon: Text('📦'), label: 'Boxes'),
-          NavigationDestination(icon: Text('✅'), label: 'Tasks'),
-          NavigationDestination(icon: Text('🏷️'), label: 'Labels'),
-          NavigationDestination(icon: Text('📋'), label: 'Manifest'),
-          NavigationDestination(icon: Text('🗂️'), label: 'Moves'),
+          NavigationDestination(
+              icon: Icon(Icons.inventory_2_outlined),
+              selectedIcon: Icon(Icons.inventory_2),
+              label: 'Boxes'),
+          NavigationDestination(icon: Icon(Icons.checklist), label: 'Tasks'),
+          NavigationDestination(icon: Icon(Icons.qr_code_2), label: 'Labels'),
+          NavigationDestination(
+              icon: Icon(Icons.description_outlined),
+              selectedIcon: Icon(Icons.description),
+              label: 'Manifest'),
+          NavigationDestination(
+              icon: Icon(Icons.local_shipping_outlined),
+              selectedIcon: Icon(Icons.local_shipping),
+              label: 'Moves'),
         ],
-      ),
-    );
-  }
-}
-
-class _IconBtn extends StatelessWidget {
-  final String icon;
-  final String tooltip;
-  final VoidCallback onTap;
-
-  const _IconBtn({required this.icon, required this.tooltip, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: c.chip,
-        borderRadius: BorderRadius.circular(10),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: onTap,
-          child: SizedBox(
-            width: 36,
-            height: 36,
-            child: Center(child: Text(icon, style: TextStyle(fontSize: 17, color: c.ink))),
-          ),
-        ),
       ),
     );
   }

@@ -2,6 +2,7 @@ import 'package:barcode/barcode.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../engine/box_items.dart';
 import '../engine/box_qr.dart';
 import '../engine/engine.dart';
 import '../models/box_item.dart';
@@ -112,6 +113,12 @@ List<String> _splitForRows(String contents) {
   return parts..add(rest);
 }
 
+String _contentsWithTakenOut(BoxItem b) {
+  final out = itemsTakenOut(b);
+  return b.contents.replaceAll(RegExp(r'\n+'), ', ') +
+      (out.isEmpty ? '' : '  [Taken out: ${out.join(', ')}]');
+}
+
 /// Full manifest table — matching the prototype's print layout.
 Future<pw.Document> buildManifestPdf(Move move) async {
   final text = await PdfText.load();
@@ -139,7 +146,7 @@ Future<pw.Document> buildManifestPdf(Move move) async {
   final rows = [
     for (final b in sortedBoxes(move))
       for (final (i, part)
-          in _splitForRows(b.contents.replaceAll(RegExp(r'\n+'), ', ')).indexed)
+          in _splitForRows(_contentsWithTakenOut(b)).indexed)
         [
           await cell(0, i == 0 ? '#${b.number}' : '#${b.number} (cont.)',
               maxLines: 4),

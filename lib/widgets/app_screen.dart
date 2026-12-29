@@ -29,13 +29,26 @@ class AppNameText extends StatelessWidget {
 class AppScreen extends StatelessWidget {
   final String title;
   final Widget body;
+  final List<Widget>? actions;
 
-  const AppScreen({super.key, required this.title, required this.body});
+  /// Buttons that stay in view below the scrolling [body].
+  final Widget? bottomBar;
+
+  const AppScreen({
+    super.key,
+    required this.title,
+    required this.body,
+    this.actions,
+    this.bottomBar,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final c = context.colors;
     return Scaffold(
       appBar: AppBar(
+        actions: actions,
+        shape: Border(bottom: BorderSide(color: c.line)),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -45,12 +58,29 @@ class AppScreen extends StatelessWidget {
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 18, height: 1.25),
+              style: const TextStyle(
+                  fontSize: 18, height: 1.25, fontWeight: FontWeight.w600),
             ),
           ],
         ),
       ),
-      body: SafeArea(top: false, child: body),
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            Expanded(child: body),
+            if (bottomBar != null)
+              Container(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                decoration: BoxDecoration(
+                  color: c.card,
+                  border: Border(top: BorderSide(color: c.line)),
+                ),
+                child: bottomBar,
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

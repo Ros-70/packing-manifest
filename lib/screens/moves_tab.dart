@@ -21,39 +21,52 @@ class MovesTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final c = context.colors;
+    final trash = state.data.trash;
+    final trashCount = trash.boxes.length + trash.moves.length;
     final moves = [...state.data.moves]..sort((a, b) => b.createdAt - a.createdAt);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 90),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
       children: [
         for (final m in moves) _MoveCard(move: m, isActive: m.id == state.data.activeMoveId),
         const SizedBox(height: 4),
-        FilledButton(
+        FilledButton.icon(
           style: FilledButton.styleFrom(backgroundColor: c.accent, foregroundColor: c.accentInk),
           onPressed: () => showMoveSheet(context),
-          child: const Text('+ Start a new move'),
+          icon: const Icon(Icons.add, size: 20),
+          label: const Text('Start a new move'),
         ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: c.chip, foregroundColor: c.ink),
-                onPressed: () => Navigator.of(context)
-                    .push(MaterialPageRoute(builder: (_) => const TrashScreen())),
-                child: const Text('🗑 Trash'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: c.chip, foregroundColor: c.ink),
-                onPressed: () => Navigator.of(context)
+        const SizedBox(height: 16),
+        Material(
+          color: c.card,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            side: BorderSide(color: c.line),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Column(
+            children: [
+              ListTile(
+                leading: Icon(Icons.import_export, color: c.accent),
+                title: const Text('Backup & merge'),
+                subtitle: Text('Export, import, or join two phones\' lists',
+                    style: TextStyle(fontSize: 12, color: c.sub)),
+                trailing: Icon(Icons.chevron_right, color: c.sub),
+                onTap: () => Navigator.of(context)
                     .push(MaterialPageRoute(builder: (_) => const BackupScreen())),
-                child: const Text('💾 Backup & merge'),
               ),
-            ),
-          ],
+              Divider(height: 1, color: c.line),
+              ListTile(
+                leading: Icon(Icons.delete_outline, color: c.accent),
+                title: const Text('Trash'),
+                subtitle: Text(trashCount == 0 ? 'Empty' : '$trashCount deleted, can be restored',
+                    style: TextStyle(fontSize: 12, color: c.sub)),
+                trailing: Icon(Icons.chevron_right, color: c.sub),
+                onTap: () => Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => const TrashScreen())),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -103,8 +116,8 @@ class _MoveCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(6),
                           onTap: () => showMoveSheet(context, editing: move),
                           child: Padding(
-                            padding: const EdgeInsets.all(4),
-                            child: Icon(Icons.edit_outlined, size: 15, color: c.sub),
+                            padding: const EdgeInsets.all(6),
+                            child: Icon(Icons.edit_outlined, size: 20, color: c.sub),
                           ),
                         ),
                       ],
@@ -117,10 +130,12 @@ class _MoveCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (isActive)
-                _Badge(text: 'ACTIVE', bg: c.goodSoft, fg: c.good)
-              else if (move.status == MoveStatus.completed)
+              if (move.status == MoveStatus.completed)
                 _Badge(text: 'DONE', bg: c.chip, fg: c.sub),
+              if (isActive) ...[
+                const SizedBox(width: 4),
+                _Badge(text: 'OPEN NOW', bg: c.goodSoft, fg: c.good),
+              ],
             ],
           ),
           const SizedBox(height: 6),
@@ -140,14 +155,14 @@ class _MoveCard extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                 decoration: BoxDecoration(color: c.chip, borderRadius: BorderRadius.circular(999)),
-                child: Text('👤 ${move.ownerName}', style: TextStyle(fontSize: 10.5, color: c.sub, fontWeight: FontWeight.w600)),
+                child: Text('Packed by ${move.ownerName}', style: TextStyle(fontSize: 10.5, color: c.sub, fontWeight: FontWeight.w600)),
               ),
             ),
           if (move.importedAt != null)
             Padding(
               padding: const EdgeInsets.only(top: 5),
               child: Text(
-                '📥 Imported ${fmtWhen(move.importedAt)}'
+                'Imported ${fmtWhen(move.importedAt)}'
                 '${move.combinedFrom != null ? ' — combined from "${move.combinedFrom!.a}" + "${move.combinedFrom!.b}"' : ''}',
                 style: TextStyle(fontSize: 10.5, color: c.sub, height: 1.5),
               ),
@@ -162,14 +177,17 @@ class _MoveCard extends StatelessWidget {
           const SizedBox(height: 9),
           Row(
             children: [
-              Expanded(
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                      backgroundColor: c.chip, foregroundColor: c.ink, padding: const EdgeInsets.symmetric(vertical: 10)),
-                  onPressed: () => state.switchMove(move.id),
-                  child: const Text('Switch to this move', style: TextStyle(fontSize: 12.5)),
+              if (isActive)
+                const Spacer()
+              else
+                Expanded(
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                        backgroundColor: c.accentSoft, foregroundColor: c.accent, padding: const EdgeInsets.symmetric(vertical: 10)),
+                    onPressed: () => state.switchMove(move.id),
+                    child: const Text('Open this move', style: TextStyle(fontSize: 12.5)),
+                  ),
                 ),
-              ),
               const SizedBox(width: 6),
               FilledButton(
                 style: FilledButton.styleFrom(

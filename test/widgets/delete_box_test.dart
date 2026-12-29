@@ -33,7 +33,7 @@ void main() {
 
     await tester.tap(find.textContaining('#3'));
     await settle(tester);
-    await tester.tap(find.text('✏️ Edit'));
+    await tester.tap(find.text('Edit'));
     await settle(tester);
 
     await tester.tap(find.text('Delete box'));

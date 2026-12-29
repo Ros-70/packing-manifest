@@ -9,6 +9,7 @@ import '../models/box_item.dart';
 import '../pdfgen/pdf_builder.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
+import '../widgets/empty_state.dart';
 import '../widgets/locked_move_banner.dart';
 import '../widgets/toast.dart';
 import 'scan_box_sheet.dart';
@@ -24,7 +25,7 @@ class LabelsTab extends StatelessWidget {
     final boxes = sortedBoxes(mv);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 90),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
       children: [
         const LockedMoveBanner(),
         Container(
@@ -41,17 +42,15 @@ class LabelsTab extends StatelessWidget {
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.ink)),
               const SizedBox(height: 6),
               Text(
-                'One label per box — box number, destination room, and a scannable '
-                "QR code linking to that box's full contents. Print and stick one on each carton. "
-                "The code is encrypted, so only this app's own scanner can read it back — a "
-                "generic QR scanner app just sees unreadable text, to keep your things safe from "
-                'prying eyes.',
+                '14 labels to an A4 page. Each shows the box number, rooms, handling '
+                'notes and a QR code. What is inside the box is only in the code, '
+                'which other scanner apps cannot read.',
                 style: TextStyle(fontSize: 12, color: c.sub),
               ),
               const SizedBox(height: 10),
               SizedBox(
                 width: double.infinity,
-                child: FilledButton(
+                child: FilledButton.icon(
                   style: FilledButton.styleFrom(backgroundColor: c.accent, foregroundColor: c.accentInk),
                   onPressed: boxes.isEmpty
                       ? null
@@ -59,16 +58,18 @@ class LabelsTab extends StatelessWidget {
                             onLayout: (format) async =>
                                 (await buildLabelsPdf(mv)).save(),
                           ),
-                  child: const Text('🖨️ Print all labels'),
+                  icon: const Icon(Icons.print_outlined, size: 20),
+                  label: const Text('Print all labels'),
                 ),
               ),
               const SizedBox(height: 8),
               SizedBox(
                 width: double.infinity,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: c.chip, foregroundColor: c.ink),
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: c.chip, foregroundColor: c.ink, iconColor: c.ink),
                   onPressed: () => showScanBoxSheet(context),
-                  child: const Text("📷 Scan a box's QR code"),
+                  icon: const Icon(Icons.qr_code_scanner, size: 20),
+                  label: const Text('Scan a box label'),
                 ),
               ),
             ],
@@ -76,17 +77,9 @@ class LabelsTab extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         if (boxes.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 40),
-            child: Column(
-              children: [
-                const Text('🏷️', style: TextStyle(fontSize: 34)),
-                const SizedBox(height: 8),
-                Text('Add some boxes first — labels appear here automatically.',
-                    textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: c.sub)),
-              ],
-            ),
-          )
+          const EmptyState(
+              icon: Icons.qr_code_2,
+              text: 'Add some boxes first. Their labels appear here automatically.')
         else
           for (final b in boxes)
             _LabelCard(box: b, move: mv, locked: state.activeMoveLocked),
@@ -140,9 +133,11 @@ class _LabelCard extends StatelessWidget {
                 if (box.fragile) ...[
                   const SizedBox(height: 7),
                   SizedBox(
-                    height: 28,
+                    height: 30,
                     child: FilledButton(
                       style: FilledButton.styleFrom(
+                        minimumSize: Size.zero,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                         backgroundColor: box.fragileSticker ? c.chip : c.dangerSoft,
                         foregroundColor: box.fragileSticker ? c.ink : c.danger,
                         padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -159,7 +154,7 @@ class _LabelCard extends StatelessWidget {
                               box.fragileSticker ? 'Sticker marked as not applied' : 'Sticker marked as applied');
                         }
                       },
-                      child: Text(box.fragileSticker ? '✅ Sticker applied' : '🏷️ Mark sticker applied'),
+                      child: Text(box.fragileSticker ? 'Sticker applied' : 'Mark sticker applied'),
                     ),
                   ),
                 ],

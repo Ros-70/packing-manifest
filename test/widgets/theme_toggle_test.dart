@@ -28,7 +28,7 @@ void main() {
     await settle(tester);
     expect(state.data.theme.name, 'light');
 
-    await tapAndPersist(tester, find.text('◐'));
+    await tapAndPersist(tester, find.byTooltip('Light or dark'));
 
     expect(state.data.theme.name, 'dark');
   });
