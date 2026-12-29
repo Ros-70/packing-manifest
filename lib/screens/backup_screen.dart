@@ -12,6 +12,7 @@ import '../services/import_handler.dart';
 import '../state/app_state.dart';
 import '../storage/app_store.dart';
 import '../theme/app_colors.dart';
+import '../widgets/app_screen.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/toast.dart';
 
@@ -87,8 +88,8 @@ class BackupScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Backup & merge')),
+    return AppScreen(
+      title: 'Backup & merge',
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [

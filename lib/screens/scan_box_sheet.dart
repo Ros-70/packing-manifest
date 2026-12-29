@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../engine/box_qr.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
+import '../widgets/app_screen.dart';
 import '../widgets/toast.dart';
 
 /// Shows the one-sentence permission explainer the very first time the
@@ -85,9 +86,8 @@ class _ScanBoxSheetState extends State<ScanBoxSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Scan a box label')),
+    return AppScreen(
+      title: 'Scan a box label',
       body: _decodedText != null
           ? _ResultView(text: _decodedText!, onScanAnother: _scanAnother)
           : Stack(
@@ -114,7 +114,6 @@ class _ScanBoxSheetState extends State<ScanBoxSheet> {
                 ),
               ],
             ),
-      backgroundColor: c.bg,
     );
   }
 }

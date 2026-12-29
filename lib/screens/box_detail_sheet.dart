@@ -6,6 +6,7 @@ import '../engine/box_qr.dart';
 import '../engine/engine.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
+import '../widgets/app_screen.dart';
 import '../widgets/box_chips.dart';
 import '../widgets/photo_thumb.dart';
 import 'box_sheet.dart';
@@ -29,19 +30,17 @@ class BoxDetailSheet extends StatelessWidget {
     final box = mv.boxes.where((b) => b.id == boxId).toList();
     if (box.isEmpty) {
       // Box was deleted (e.g. from another screen) while this was open.
-      return Scaffold(
-        appBar: AppBar(title: const Text('Box')),
-        body: const Center(child: Text('This box no longer exists.')),
+      return const AppScreen(
+        title: 'Box',
+        body: Center(child: Text('This box no longer exists.')),
       );
     }
     final b = box.first;
     final rt = routeText(b.from, b.to);
     final qrText = boxQrPayload(mv, b);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('${b.kind.name == 'item' ? 'Item #' : 'Box #'}${b.number}'),
-      ),
+    return AppScreen(
+      title: '${b.kind.name == 'item' ? 'Item #' : 'Box #'}${b.number}',
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [

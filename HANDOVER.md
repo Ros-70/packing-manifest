@@ -1,6 +1,6 @@
 # Handover
 
-## Status: feature-complete, CI green (analyze + 84 tests + release APK build)
+## Status: feature-complete, CI green (analyze + 90 tests + release APK build)
 
 Built across one continuous session plus a round of usability feedback
 from R. Everything in the original spec

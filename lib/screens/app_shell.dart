@@ -5,6 +5,7 @@ import '../engine/engine.dart';
 import '../state/app_state.dart';
 import '../storage/app_store.dart';
 import '../theme/app_colors.dart';
+import '../widgets/app_screen.dart';
 import '../widgets/locked_move_banner.dart';
 import '../widgets/toast.dart';
 import 'boxes_tab.dart';
@@ -106,6 +107,7 @@ class _AppShellState extends State<AppShell> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        const AppNameText(),
                         Text(mv.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,

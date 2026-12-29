@@ -8,6 +8,7 @@ import '../models/photo.dart';
 import '../services/photo_picker_service.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
+import '../widgets/app_screen.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/photo_thumb.dart';
 import '../widgets/toast.dart';
@@ -195,12 +196,10 @@ class _BoxSheetState extends State<BoxSheet> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _confirmLeave();
       },
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(_isEditing
-              ? '${isItem ? 'Edit item #' : 'Edit box #'}${_original?.number ?? ''}'
-              : (isItem ? 'Add standalone item' : 'Add box')),
-        ),
+      child: AppScreen(
+        title: _isEditing
+            ? '${isItem ? 'Edit item #' : 'Edit box #'}${_original?.number ?? ''}'
+            : (isItem ? 'Add standalone item' : 'Add box'),
         body: ListView(
           key: const Key('boxSheetList'),
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),

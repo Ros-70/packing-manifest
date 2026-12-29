@@ -5,6 +5,7 @@ import '../engine/engine.dart';
 import '../models/trash_entry.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
+import '../widgets/app_screen.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/toast.dart';
 
@@ -20,8 +21,8 @@ class TrashScreen extends StatelessWidget {
     final moves = [...trash.moves]..sort((a, b) => b.deletedAt - a.deletedAt);
     final boxes = [...trash.boxes]..sort((a, b) => b.deletedAt - a.deletedAt);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Trash')),
+    return AppScreen(
+      title: 'Trash',
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [

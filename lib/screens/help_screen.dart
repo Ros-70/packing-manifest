@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../widgets/app_screen.dart';
 
 /// A plain-language user guide — no jargon, just what each part of the
 /// app does and how to use it.
@@ -9,8 +10,8 @@ class HelpScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('How to use this app')),
+    return AppScreen(
+      title: 'How to use this app',
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: const [
